@@ -11,6 +11,11 @@ import java.util.Optional;
 
 @Repository
 public interface EvaluacionRepository extends JpaRepository<Evaluacion, Long> {
+    @Query("select e from Evaluacion e join fetch e.curso c where c.ciclo.usuario.id = :usuarioId "
+        + "and (e.nota < :min or e.nota > :max) order by e.id limit 1")
+    Optional<Evaluacion> buscarFueraDeEscala(@Param("usuarioId") Long usuarioId,
+        @Param("min") BigDecimal min, @Param("max") BigDecimal max);
+
     List<Evaluacion> findByCursoId(Long cursoId);
     Optional<Evaluacion> findByIdAndCursoCicloUsuarioId(Long id, Long usuarioId);
 

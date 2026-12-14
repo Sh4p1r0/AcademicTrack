@@ -10,13 +10,13 @@
   padding: 24px;
 }
 .evaluation-content { container-type: inline-size; font-size: 14px; }
-.evaluation-course { color: var(--secondary); margin-block: 4px 24px; font-size: 15px; }
+.evaluation-course { color: var(--secondary); margin-block: 4px 16px; font-size: 15px; }
 .dialog-header:has(+ .evaluation-content) { margin-bottom: 0; }
 
 .weights {
   --pending: #a7baf5;
   --available: #e6e9f1;
-  padding-block: 20px;
+  padding-block: 16px;
   border-block: 1px solid var(--line);
 }
 .weight-total, .weights dl, .evaluation-tools {
@@ -32,7 +32,7 @@
   height: 12px;
   border-radius: 4px;
   overflow: hidden;
-  margin-block: 12px 16px;
+  margin-block: 10px 12px;
   background: var(--available);
 }
 .weights dt {
@@ -47,7 +47,7 @@
 .weight-bar span + span, .weights dl div:nth-child(2) dt::before { background: var(--pending); }
 .weights dl div:last-child dt::before { background: var(--available); }
 .weights dd { font-size: 16px; font-weight: 500; margin: 4px 0 0 14px; }
-.evaluation-tools { margin-block: 20px 12px; color: var(--secondary); }
+.evaluation-tools { margin-block: 14px 8px; color: var(--secondary); }
 .evaluation-tools [role="status"] { color: var(--positive); font-size: 13px; }
 .evaluation-tools [role="status"]:empty { display: none; }
 .add-evaluation { color: var(--accent); }
@@ -57,7 +57,7 @@
 .evaluations { border-collapse: collapse; width: 100%; }
 .evaluations :is(th, td) {
   text-align: right;
-  padding: 8px 0 8px 8px;
+  padding: 6px 0 6px 8px;
   border-bottom: 1px solid var(--line);
 }
 .evaluations th:first-child { text-align: left; padding-left: 0; font-weight: 500; }
@@ -122,11 +122,47 @@
   .evaluations tbody td:nth-child(4) { grid-area: 1 / 3 / 3; }
   .evaluations tbody td[colspan] { grid-column: 1 / -1; }
 }
-@media (prefers-color-scheme: dark) {
-  .weights { --pending: #5976c2; --available: #373f51; }
-}
+:root[data-theme="dark"] .weights { --pending: #5976c2; --available: #373f51; }
 @media (hover: hover) {
   .grade:enabled:hover { background: var(--subtle); }
   .grade:enabled:hover svg { color: var(--accent); }
   .evaluations .remove:enabled:hover { color: var(--negative); background: var(--error-bg); }
+}
+
+.goal {
+  padding: 16px;
+  border-radius: var(--card-radius);
+  background: var(--subtle);
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.goal p { margin-top: 6px; color: var(--secondary); }
+.goal p strong { color: var(--ink); }
+.simulation {
+  display: grid;
+  grid-template-columns: auto 92px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.simulation label { font-weight: 500; }
+.simulation input { height: 40px; }
+.simulation output {
+  display: flex;
+  gap: 4px 16px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.simulation strong { font-size: 15px; color: var(--ink); }
+.simulation .pass, .simulation .fail { font-size: 13px; margin-left: auto; }
+.simulation .pass { color: var(--positive); }
+.simulation .fail { color: var(--negative); }
+@container (max-width: 400px) {
+  .simulation { grid-template-columns: 1fr 84px; gap: 8px; }
+  .simulation output { display: grid; gap: 4px; }
+  .simulation output span { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  .simulation output > strong { margin: 0; }
 }

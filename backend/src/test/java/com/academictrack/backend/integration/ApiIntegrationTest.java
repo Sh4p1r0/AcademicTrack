@@ -354,6 +354,95 @@ class ApiIntegrationTest {
             .andExpect(jsonPath("$[0].id").value(cicloAjeno));
     }
 
+    @Test
+    void perfilProtegidoYEscalaInvalida() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/v1/auth/sistema")).andExpect(status().isUnauthorized());
+        for (String body : new String[]{"{}", "{\"sistemaCalificacion\":\"NO_EXISTE\"}"}) {
+            mockMvc.perform(auth(patch("/api/v1/auth/sistema")).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void cambioDeSistemaRecalculaCursoYRespetaLasNotasExistentes() throws Exception {
+        Long ciclo = crearCiclo("2026");
+        Long curso = crearCurso(ciclo, "ALG", "Álgebra", 4);
+        Long parcial = crearEvaluacion(curso, "Parcial", new BigDecimal("70"));
+        crearEvaluacion(curso, "Práctica", BigDecimal.TEN);
+        String url = "/api/v1/ciclos/" + ciclo + "/cursos/" + curso;
+        String nota = "/api/v1/evaluaciones/" + parcial + "/nota";
+        mockMvc.perform(auth(put(nota)).contentType(MediaType.APPLICATION_JSON).content("{\"nota\":4}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(auth(get(url)))
+            .andExpect(jsonPath("$.estadoMeta").value("INALCANZABLE"))
+            .andExpect(jsonPath("$.notaMinimaNecesaria").value(29));
+        mockMvc.perform(auth(patch("/api/v1/auth/sistema")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sistemaCalificacion\":\"CHILE_7\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.escalaMin").value(1))
+            .andExpect(jsonPath("$.escalaMax").value(7))
+            .andExpect(jsonPath("$.decimalesFinal").value(1));
+        mockMvc.perform(auth(get("/api/v1/auth/me")))
+            .andExpect(jsonPath("$.sistemaCalificacion").value("CHILE_7"))
+            .andExpect(jsonPath("$.token").doesNotExist())
+            .andExpect(jsonPath("$.password").doesNotExist());
+        mockMvc.perform(auth(get(url)))
+            .andExpect(jsonPath("$.promedioExacto").value(2.8))
+            .andExpect(jsonPath("$.notaFinalRedondeada").value(2.8))
+            .andExpect(jsonPath("$.pesoEvaluado").value(70))
+            .andExpect(jsonPath("$.pesoPendiente").value(30))
+            .andExpect(jsonPath("$.estadoMeta").value("ALCANZABLE"))
+            .andExpect(jsonPath("$.notaMinimaNecesaria").value(3.84));
+        for (String valor : new String[]{"0.99", "7.01", "4.001"}) {
+            mockMvc.perform(auth(put(nota)).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"nota\":" + valor + "}"))
+                .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(auth(put(nota)).contentType(MediaType.APPLICATION_JSON).content("{\"nota\":7}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(auth(get(url))).andExpect(jsonPath("$.estadoMeta").value("YA_APROBADO"));
+        mockMvc.perform(auth(patch("/api/v1/auth/sistema")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sistemaCalificacion\":\"COLOMBIA_5\"}"))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(auth(get("/api/v1/auth/me")))
+            .andExpect(jsonPath("$.sistemaCalificacion").value("CHILE_7"));
+        mockMvc.perform(auth(get(url))).andExpect(jsonPath("$.promedioExacto").value(4.9));
+    }
+
+    @Test
+    void peruEvaluaElPromedioExactoAunqueSeMuestreComoOnceConCincuenta() throws Exception {
+        Long ciclo = crearCiclo("2026");
+        Long curso = crearCurso(ciclo, "MAT", "Matemáticas", 4);
+        Long parcial = crearEvaluacion(curso, "Parcial", new BigDecimal("99.99"));
+        Long cierre = crearEvaluacion(curso, "Final", new BigDecimal("0.01"));
+        String url = "/api/v1/ciclos/" + ciclo + "/cursos/" + curso;
+        mockMvc.perform(auth(put("/api/v1/evaluaciones/{id}/nota", parcial))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nota\":11.50}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(auth(get(url)))
+            .andExpect(jsonPath("$.estadoMeta").value("ALCANZABLE"))
+            .andExpect(jsonPath("$.notaMinimaNecesaria").value(11.5));
+
+        mockMvc.perform(auth(put("/api/v1/evaluaciones/{id}/nota", cierre))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nota\":11.49}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(auth(get(url)))
+            .andExpect(jsonPath("$.promedioActual").value(11.5))
+            .andExpect(jsonPath("$.promedioExacto").value(11.499999))
+            .andExpect(jsonPath("$.notaFinalRedondeada").value(11))
+            .andExpect(jsonPath("$.estadoMeta").value("DESAPROBADO_FINAL"));
+
+        mockMvc.perform(auth(put("/api/v1/evaluaciones/{id}/nota", cierre))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nota\":11.50}"))
+            .andExpect(status().isOk());
+        mockMvc.perform(auth(get(url)))
+            .andExpect(jsonPath("$.promedioExacto").value(11.5))
+            .andExpect(jsonPath("$.notaFinalRedondeada").value(12))
+            .andExpect(jsonPath("$.notaMinimaNecesaria").isEmpty())
+            .andExpect(jsonPath("$.estadoMeta").value("APROBADO_FINAL"));
+    }
+
     private String registrarUsuario(String nombre, String email, String password) throws Exception {
         String body = objectMapper.writeValueAsString(new RegisterRequest(nombre, email, password));
         String response = mockMvc.perform(post("/api/v1/auth/register")

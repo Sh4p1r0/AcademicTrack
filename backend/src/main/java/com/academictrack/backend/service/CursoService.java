@@ -14,11 +14,11 @@ import com.academictrack.backend.exception.RecursoNoEncontradoException;
 import com.academictrack.backend.repository.CicloRepository;
 import com.academictrack.backend.repository.CursoRepository;
 import com.academictrack.backend.repository.EvaluacionRepository;
+import com.academictrack.backend.strategy.ReglaCalificacionFactory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -90,11 +90,15 @@ public class CursoService {
 
     @Transactional
     public EvaluacionResponse actualizarNota(Long evaluacionId, NotaUpdateRequest request) {
-        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Usuario usuario = usuarioService.obtenerParaActualizarNotas();
         Evaluacion evaluacion = evaluacionRepository
             .findByIdAndCursoCicloUsuarioId(evaluacionId, usuario.getId())
             .orElseThrow(() -> new RecursoNoEncontradoException("Evaluación no encontrada con id: " + evaluacionId));
 
+        var regla = ReglaCalificacionFactory.para(usuario.getSistemaCalificacion());
+        if (!regla.admite(request.nota())) {
+            throw new BusinessException("La nota debe estar entre " + regla.escalaMin() + " y " + regla.escalaMax());
+        }
         evaluacion.setNota(request.nota());
         Evaluacion saved = evaluacionRepository.save(evaluacion);
         return toEvaluacionResponse(saved);
@@ -139,18 +143,21 @@ public class CursoService {
     private CursoResponse toResponse(Curso curso) {
         List<Evaluacion> evaluaciones = evaluacionRepository.findByCursoId(curso.getId());
 
-        BigDecimal promedioActual = calcularPromedioActual(evaluaciones);
-        BigDecimal porcentajeEvaluado = calcularPorcentajeEvaluado(evaluaciones);
-        String estado = determinarEstado(promedioActual, porcentajeEvaluado);
-
+        var regla = ReglaCalificacionFactory.para(curso.getCiclo().getUsuario().getSistemaCalificacion());
+        BigDecimal exacto = BigDecimal.ZERO;
+        BigDecimal evaluado = BigDecimal.ZERO.setScale(2);
+        for (Evaluacion e : evaluaciones) {
+            if (e.getNota() != null) {
+                exacto = exacto.add(e.getNota().multiply(e.getPesoPorcentaje()).movePointLeft(2));
+                evaluado = evaluado.add(e.getPesoPorcentaje());
+            }
+        }
+        BigDecimal pendiente = new BigDecimal("100.00").subtract(evaluado);
+        BigDecimal necesaria = regla.calcularNotaNecesaria(exacto, pendiente);
         return new CursoResponse(
-            curso.getId(),
-            curso.getCodigo(),
-            curso.getNombre(),
-            curso.getCreditos(),
-            promedioActual,
-            porcentajeEvaluado,
-            estado
+            curso.getId(), curso.getCodigo(), curso.getNombre(), curso.getCreditos(),
+            exacto, regla.redondearFinal(exacto), evaluado, pendiente, necesaria,
+            regla.determinarMeta(exacto, necesaria)
         );
     }
 
@@ -161,44 +168,5 @@ public class CursoService {
             evaluacion.getPesoPorcentaje(),
             evaluacion.getNota()
         );
-    }
-
-    private BigDecimal calcularPromedioActual(List<Evaluacion> evaluaciones) {
-        BigDecimal suma = BigDecimal.ZERO;
-        for (Evaluacion e : evaluaciones) {
-            if (e.getNota() != null) {
-                BigDecimal aporte = e.getNota()
-                    .multiply(e.getPesoPorcentaje())
-                    .divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP);
-                suma = suma.add(aporte);
-            }
-        }
-        return suma.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal calcularPorcentajeEvaluado(List<Evaluacion> evaluaciones) {
-        BigDecimal suma = BigDecimal.ZERO;
-        for (Evaluacion e : evaluaciones) {
-            if (e.getNota() != null) {
-                suma = suma.add(e.getPesoPorcentaje());
-            }
-        }
-        return suma.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private String determinarEstado(BigDecimal promedioActual, BigDecimal porcentajeEvaluado) {
-        if (promedioActual == null) promedioActual = BigDecimal.ZERO;
-        if (porcentajeEvaluado == null) porcentajeEvaluado = BigDecimal.ZERO;
-
-        BigDecimal notaAprobatoria = new BigDecimal("10.50");
-        BigDecimal cien = new BigDecimal("100.00");
-
-        if (promedioActual.compareTo(notaAprobatoria) >= 0) {
-            return "APROBADO";
-        } else if (porcentajeEvaluado.compareTo(cien) >= 0) {
-            return "DESAPROBADO";
-        } else {
-            return "EN_RIESGO";
-        }
     }
 }

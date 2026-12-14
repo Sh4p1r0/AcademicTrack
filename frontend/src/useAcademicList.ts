@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from './services/api';
 
-export function useAcademicList<T>(load: () => Promise<T[]>, fallback: string) {
+export function useAcademicList<T>(load: () => Promise<T[]>, fallback: string, scope?: string) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadedScope, setLoadedScope] = useState(scope);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
@@ -20,10 +21,13 @@ export function useAcademicList<T>(load: () => Promise<T[]>, fallback: string) {
         if (active) setError(err instanceof ApiError ? err.mensaje : fallback);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoadedScope(scope);
+          setLoading(false);
+        }
       });
     return () => { active = false; };
-  }, [load, fallback, revision]);
+  }, [load, fallback, revision, scope]);
 
   function refresh() {
     if (error) {
@@ -33,5 +37,5 @@ export function useAcademicList<T>(load: () => Promise<T[]>, fallback: string) {
     setRevision((value) => value + 1);
   }
 
-  return { data, setData, loading, error, refresh };
+  return { data, setData, loading: loading || loadedScope !== scope, error, refresh };
 }

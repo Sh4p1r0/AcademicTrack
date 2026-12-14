@@ -85,7 +85,7 @@ class CursoServiceTest {
         evaluacion2.setNota(new BigDecimal("12.00"));
         evaluacion2.setCurso(curso);
 
-        when(usuarioService.obtenerUsuarioActual()).thenReturn(usuario);
+        lenient().when(usuarioService.obtenerUsuarioActual()).thenReturn(usuario);
     }
 
     @Test
@@ -253,6 +253,7 @@ class CursoServiceTest {
 
     @Test
     void actualizarNota_deberiaActualizarCorrectamente() {
+        when(usuarioService.obtenerParaActualizarNotas()).thenReturn(usuario);
         when(evaluacionRepository.findByIdAndCursoCicloUsuarioId(1L, 1L)).thenReturn(Optional.of(evaluacion1));
         when(evaluacionRepository.save(any(Evaluacion.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -266,6 +267,7 @@ class CursoServiceTest {
 
     @Test
     void actualizarNota_deOtroUsuario_deberiaLanzarExcepcion() {
+        when(usuarioService.obtenerParaActualizarNotas()).thenReturn(usuario);
         when(evaluacionRepository.findByIdAndCursoCicloUsuarioId(99L, 1L)).thenReturn(Optional.empty());
 
         NotaUpdateRequest request = new NotaUpdateRequest(new BigDecimal("18.00"));

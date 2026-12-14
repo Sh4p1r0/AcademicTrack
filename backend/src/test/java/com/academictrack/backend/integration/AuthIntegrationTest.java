@@ -41,6 +41,8 @@ class AuthIntegrationTest {
                     new RegisterRequest("Ana Torres", "ana@test.com", "secreto123"))))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.token").isNotEmpty())
+            .andExpect(jsonPath("$.sistemaCalificacion").value("PERU_20"))
+            .andExpect(jsonPath("$.notaObjetivoEfectiva").value(11.5))
             .andExpect(jsonPath("$.nombre").value("Ana Torres"))
             .andExpect(jsonPath("$.email").value("ana@test.com"))
             .andExpect(jsonPath("$.password").doesNotExist())
@@ -101,6 +103,8 @@ class AuthIntegrationTest {
                     new LoginRequest("ANA@test.com", "secreto123"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty())
+            .andExpect(jsonPath("$.sistemaCalificacion").value("PERU_20"))
+            .andExpect(jsonPath("$.notaObjetivoEfectiva").value(11.5))
             .andExpect(jsonPath("$.nombre").value("Ana Torres"))
             .andExpect(jsonPath("$.email").value("ana@test.com"));
     }

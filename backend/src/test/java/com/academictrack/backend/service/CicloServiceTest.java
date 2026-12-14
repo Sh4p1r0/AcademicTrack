@@ -3,6 +3,7 @@ package com.academictrack.backend.service;
 import com.academictrack.backend.dto.CicloRequest;
 import com.academictrack.backend.dto.CicloResponse;
 import com.academictrack.backend.dto.CursoResponse;
+import com.academictrack.backend.strategy.EstadoMeta;
 import com.academictrack.backend.entity.Ciclo;
 import com.academictrack.backend.entity.Usuario;
 import com.academictrack.backend.exception.BusinessException;
@@ -153,8 +154,10 @@ class CicloServiceTest {
 
     @Test
     void calcularPromedioPonderado_conCursos_deberiaCalcularCorrectamente() {
-        CursoResponse curso1 = new CursoResponse(1L, "MAT101", "Matemáticas", 4, new BigDecimal("15.00"), new BigDecimal("100.00"), "APROBADO");
-        CursoResponse curso2 = new CursoResponse(2L, "FIS101", "Física", 3, new BigDecimal("12.00"), new BigDecimal("100.00"), "APROBADO");
+        CursoResponse curso1 = new CursoResponse(1L, "MAT101", "Matemáticas", 4, new BigDecimal("15.00"), new BigDecimal("15"),
+            new BigDecimal("100.00"), BigDecimal.ZERO, null, EstadoMeta.APROBADO_FINAL);
+        CursoResponse curso2 = new CursoResponse(2L, "FIS101", "Física", 3, new BigDecimal("12.00"), new BigDecimal("12"),
+            new BigDecimal("100.00"), BigDecimal.ZERO, null, EstadoMeta.APROBADO_FINAL);
 
         when(cicloRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(ciclo));
         when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Arrays.asList(curso1, curso2));
@@ -167,7 +170,8 @@ class CicloServiceTest {
 
     @Test
     void calcularPromedioPonderado_unSoloCurso_deberiaRetornarPromedioDelCurso() {
-        CursoResponse curso1 = new CursoResponse(1L, "MAT101", "Matemáticas", 4, new BigDecimal("16.50"), new BigDecimal("100.00"), "APROBADO");
+        CursoResponse curso1 = new CursoResponse(1L, "MAT101", "Matemáticas", 4, new BigDecimal("16.50"), new BigDecimal("17"),
+            new BigDecimal("100.00"), BigDecimal.ZERO, null, EstadoMeta.APROBADO_FINAL);
 
         when(cicloRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(ciclo));
         when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Collections.singletonList(curso1));

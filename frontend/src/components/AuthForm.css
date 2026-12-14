@@ -74,10 +74,8 @@
 @media (hover: hover) {
   .access-switch button:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
-@media (prefers-color-scheme: dark) {
-  .auth-story { background: #121a31; }
-  .campus { mix-blend-mode: screen; opacity: .82; }
-}
+:root[data-theme="dark"] .auth-story { background: #121a31; }
+:root[data-theme="dark"] .campus { mix-blend-mode: screen; opacity: .82; }
 @media (min-width: 841px) and (max-height: 760px) {
   .auth-screen > * { padding-top: 32px; }
   .story-copy { padding-block: 36px 24px; }

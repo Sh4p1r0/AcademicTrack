@@ -19,6 +19,17 @@ public class UsuarioService {
      * Obtiene el usuario autenticado a partir del contexto de seguridad de Spring.
      */
     public Usuario obtenerUsuarioActual() {
+        return usuarioRepository.findByEmail(emailActual())
+            .orElseThrow(() -> new NoAutenticadoException("El usuario autenticado ya no existe"));
+    }
+
+    // Serializa cambios de escala y registro de notas de la misma cuenta.
+    public Usuario obtenerParaActualizarNotas() {
+        return usuarioRepository.findForUpdateByEmail(emailActual())
+            .orElseThrow(() -> new NoAutenticadoException("El usuario autenticado ya no existe"));
+    }
+
+    private String emailActual() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null
@@ -27,8 +38,6 @@ public class UsuarioService {
             throw new NoAutenticadoException("No hay un usuario autenticado en la petición");
         }
 
-        String email = authentication.getName();
-        return usuarioRepository.findByEmail(email)
-            .orElseThrow(() -> new NoAutenticadoException("El usuario autenticado ya no existe: " + email));
+        return authentication.getName();
     }
 }

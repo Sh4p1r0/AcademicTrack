@@ -10,6 +10,8 @@ import type {
   NotaUpdateRequest,
   RegisterRequest,
   Session,
+  Perfil,
+  SistemaCalificacion,
   ApiErrorResponse,
 } from '../types/academic';
 
@@ -177,6 +179,14 @@ export const api = {
       body: data,
       authenticated: false,
     });
+  },
+
+  getPerfil() {
+    return request<Perfil>('/auth/me');
+  },
+
+  cambiarSistema(sistemaCalificacion: SistemaCalificacion) {
+    return request<Perfil>('/auth/sistema', { method: 'PATCH', body: { sistemaCalificacion } });
   },
 
   // Ciclos

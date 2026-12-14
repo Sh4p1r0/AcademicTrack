@@ -54,13 +54,18 @@
 .course-title { font-size: 18px; line-height: 24px; letter-spacing: -.01em; }
 .course-title .lucide { color: var(--muted); }
 .course-card[aria-pressed="true"] .course-title .lucide { color: var(--accent); }
-.course-numbers { margin-top: 8px; align-self: end; }
+.course-numbers { margin-top: 4px; align-self: end; }
 .course-numbers strong { color: var(--ink); font-size: 16px; margin-left: 4px; }
-.course-status { gap: 6px; }
-.course-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.course-status[data-status="APROBADO"] { color: var(--positive); }
-.course-status[data-status="EN_RIESGO"] { color: var(--warning); }
-.course-status[data-status="DESAPROBADO"] { color: var(--negative); }
+.course-status {
+  justify-content: flex-start;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.course-status::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.course-status:is([data-status="YA_APROBADO"], [data-status="APROBADO_FINAL"]) { color: var(--positive); }
+.course-status:is([data-status="INALCANZABLE"], [data-status="DESAPROBADO_FINAL"]) { color: var(--negative); }
 
 @media (hover: hover) {
   .course-card:hover:not([aria-pressed="true"]) { border-color: var(--input); }

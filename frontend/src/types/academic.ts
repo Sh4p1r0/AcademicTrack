@@ -22,7 +22,13 @@ export interface CursoResponse {
   creditos: number;
   promedioActual: number | null;
   porcentajeEvaluado: number | null;
-  estado: string;
+  estado: EstadoCurso;
+  promedioExacto: number;
+  notaFinalRedondeada: number;
+  pesoEvaluado: number;
+  pesoPendiente: number;
+  notaMinimaNecesaria: number | null;
+  estadoMeta: 'YA_APROBADO' | 'ALCANZABLE' | 'INALCANZABLE' | 'APROBADO_FINAL' | 'DESAPROBADO_FINAL';
 }
 
 export interface EvaluacionRequest {
@@ -52,11 +58,20 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface AuthResponse {
-  token: string;
+export type SistemaCalificacion = 'PERU_20' | 'CHILE_7' | 'COLOMBIA_5' | 'MEXICO_10' | 'USA_GPA_4';
+
+export interface Perfil {
   nombre: string;
   email: string;
+  sistemaCalificacion: SistemaCalificacion;
+  escalaMin: number;
+  escalaMax: number;
+  notaMinimaAprobatoria: number;
+  notaObjetivoEfectiva: number;
+  decimalesFinal: number;
 }
+
+export type AuthResponse = Perfil & { token: string };
 
 export interface Session {
   token: string;

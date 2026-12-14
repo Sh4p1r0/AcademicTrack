@@ -2,14 +2,16 @@ import { useCallback, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { academicNumber, formatNumber } from '../academicNumber';
 import { api, ApiError } from '../services/api';
-import type { CursoResponse } from '../types/academic';
+import type { CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
+import { MetaCurso } from './MetaCurso';
 import { Dialog } from './Dialog';
 import { ListFeedback } from './ListFeedback';
 import './EvaluacionManager.css';
 
 interface EvaluacionManagerProps {
   curso: CursoResponse;
+  perfil: Perfil;
   onDataChange: () => void;
   onClose?: () => void;
 }
@@ -18,7 +20,7 @@ type Action =
   | { type: 'create' }
   | { type: 'grade' | 'delete'; id: number };
 
-export function EvaluacionManager({ curso, onDataChange, onClose }: EvaluacionManagerProps) {
+export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: EvaluacionManagerProps) {
   const load = useCallback(() => api.getEvaluaciones(curso.id), [curso.id]);
   const { data: evaluaciones, setData, loading, error, refresh } =
     useAcademicList(load, 'No se pudieron cargar las evaluaciones');
@@ -72,8 +74,8 @@ export function EvaluacionManager({ curso, onDataChange, onClose }: EvaluacionMa
       } else if (action.type === 'grade') {
         const nota = String(fields.get('nota') ?? '').trim();
         const value = Number(nota);
-        if (!nota || !Number.isFinite(value) || value < 0 || value > 20) {
-          setFormError('La nota debe estar entre 0 y 20');
+        if (!nota || !Number.isFinite(value) || value < perfil.escalaMin || value > perfil.escalaMax) {
+          setFormError(`La nota debe estar entre ${perfil.escalaMin} y ${perfil.escalaMax}`);
           return;
         }
         const updated = await api.updateNota(action.id, { nota: Number(formatNumber(value)) });
@@ -122,6 +124,7 @@ export function EvaluacionManager({ curso, onDataChange, onClose }: EvaluacionMa
       ) : (
         <>
           <WeightOverview assigned={assigned / 100} graded={graded / 100} remaining={remaining} />
+          <MetaCurso key={perfil.sistemaCalificacion} curso={curso} perfil={perfil} />
           {action?.type === 'create' ? (
             <form className="entry-form evaluation-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
               <h3>Nueva evaluación</h3>
@@ -173,9 +176,9 @@ export function EvaluacionManager({ curso, onDataChange, onClose }: EvaluacionMa
                           <form className="entry-form row-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
                             {editing ? (
                               <div className="field">
-                                <label htmlFor="nota">Nota de {item.nombre} (0 a 20)</label>
+                                <label htmlFor="nota">Nota de {item.nombre} ({perfil.escalaMin} a {perfil.escalaMax})</label>
                                 <input id="nota" type="number" name="nota" inputMode="decimal" autoFocus
-                                  min="0" max="20" step="0.01" defaultValue={item.nota ?? ''} disabled={busy} required />
+                                  min={perfil.escalaMin} max={perfil.escalaMax} step="0.01" defaultValue={item.nota ?? ''} disabled={busy} required />
                               </div>
                             ) : (
                               <p>¿Eliminar <strong>{item.nombre}</strong> y su nota?</p>
@@ -188,7 +191,7 @@ export function EvaluacionManager({ curso, onDataChange, onClose }: EvaluacionMa
                   }
 
                   const grade = item.nota == null ? 'Sin nota' : formatNumber(item.nota);
-                  const result = item.nota == null ? '' : academicNumber(item.nota) >= 10.5 ? 'passed' : 'failed';
+                  const result = item.nota == null ? '' : academicNumber(item.nota) >= perfil.notaObjetivoEfectiva ? 'passed' : 'failed';
                   return (
                     <tr key={item.id}>
                       <th scope="row">{item.nombre}</th>

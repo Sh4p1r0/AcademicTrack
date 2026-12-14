@@ -1,4 +1,4 @@
-# AcademicTrack
+# AcademicTrack 2.0
 
 AcademicTrack permite a estudiantes universitarios registrar sus notas y ver cuánto aporta cada evaluación al promedio del curso. El panel reúne los cursos de un ciclo, sus créditos y el promedio ponderado en una sola vista.
 
@@ -9,25 +9,48 @@ AcademicTrack permite a estudiantes universitarios registrar sus notas y ver cu�
 - **Autenticación sin estado.** El registro y el inicio de sesión devuelven un JWT. Spring Security valida el token en cada solicitud protegida y el cliente vuelve al acceso si recibe un `401`.
 - **Aislamiento entre usuarios.** La API comprueba la propiedad de los ciclos, cursos y evaluaciones. Dos estudiantes pueden crear un ciclo con el mismo nombre y llevar registros independientes.
 - **Promedios ponderados.** Cada nota aporta según su peso. El promedio del ciclo pondera el resultado de cada curso por sus créditos.
-- **Diseño editorial adaptable.** La interfaz adopta el tema claro u oscuro del sistema. En escritorio, las evaluaciones aparecen junto a los cursos. En pantallas pequeñas se abren en un diálogo.
+- **Diseño editorial adaptable.** La interfaz adopta el tema del sistema y permite elegir claro u oscuro desde la cabecera. En escritorio, las evaluaciones aparecen junto a los cursos. En pantallas pequeñas se abren en un diálogo.
 
 ![Panel principal](docs/dashboard.png)
 
-### Cómo leer el panel
+## Escalas por país
 
-En **Cálculo diferencial**, el 70 % del peso ya tiene nota, el 10 % corresponde a una práctica pendiente y queda un 20 % por asignar. Las tres notas registradas aportan **11.93 puntos sobre 20** tras el redondeo.
+El selector de la cabecera guarda la escala de la cuenta y recalcula las metas de todos sus cursos. Las cuentas nuevas y las que ya existían en MySQL usan `PERU_20` por defecto. Las notas conservan su valor numérico. Si alguna queda fuera de la nueva escala, la API rechaza el cambio con un `400` e identifica la primera evaluación incompatible y su curso.
+
+El backend aplica el patrón **Strategy**. [ReglaCalificacionFactory](backend/src/main/java/com/academictrack/backend/strategy/ReglaCalificacionFactory.java) elige una estrategia por país a partir de `Usuario.sistemaCalificacion`. [ReglaCalificacionStrategy](backend/src/main/java/com/academictrack/backend/strategy/ReglaCalificacionStrategy.java) valida el rango, calcula la meta y redondea la nota final con `HALF_UP`. Estas son las reglas configuradas en AcademicTrack.
+
+| Sistema | Escala | Mínima aprobatoria | Objetivo efectivo | Decimales finales |
+| --- | --- | --- | --- | --- |
+| Perú · `PERU_20` | 0–20 | 12 | 11.50 | 0 |
+| Chile · `CHILE_7` | 1–7 | 4.0 | 3.95 | 1 |
+| Colombia · `COLOMBIA_5` | 0–5 | 3.0 | 2.95 | 1 |
+| México · `MEXICO_10` | 0–10 | 6.0 | 5.95 | 1 |
+| EE. UU. · `USA_GPA_4` | 0–4 | 2.00 | 2.00 | 2 |
+
+La aprobación se determina con el promedio exacto y el objetivo efectivo. En GPA se exige llegar a 2.00 antes de redondear, incluso si un promedio como 1.995 se muestra como 2.00.
+
+## ¿Qué nota necesito para aprobar?
+
+En la captura, **Cálculo diferencial** tiene dos notas que suman el 70 % del peso. Para llegar a 11.50 en Perú, Valeria necesita **13.40 en el 30 % restante**.
 
 ```text
-18.00 × 0.15 + 16.50 × 0.25 + 17.00 × 0.30 = 11.925
+Acumulado exacto = 10 × 0.30 + 11.20 × 0.40 = 7.48
+Nota necesaria   = (11.50 − 7.48) × 100 / 30 = 13.40
+Promedio final   = 7.48 + 13.40 × 0.30 = 11.50 → 12
 ```
 
-El promedio de **2026-II** se calcula con los 13 créditos de los tres cursos. Estructuras de datos tiene mayor influencia porque aporta cinco créditos y los otros cursos aportan cuatro cada uno.
+El peso pendiente incluye las evaluaciones sin nota y el porcentaje aún sin asignar. Las notas y los pesos admiten dos decimales. La API suma los aportes sin redondeos intermedios y redondea la nota necesaria hacia arriba a la siguiente centésima cuando hace falta. El simulador aplica una nota hipotética a todo el peso pendiente y actualiza el resultado en el navegador sin guardar cambios.
 
-```text
-(11.93 × 4 + 14.65 × 5 + 8.25 × 4) / 13 ≈ 11.84
-```
+Cada curso devuelve `promedioExacto`, `notaFinalRedondeada`, `pesoEvaluado`, `pesoPendiente`, `notaMinimaNecesaria` y `estadoMeta`. Las tarjetas resumen los cinco estados posibles.
 
-Las evaluaciones pendientes reservan su peso y solo suman puntos al recibir una nota. La API admite notas de 0 a 20 e impide que los pesos superen el 100 %. El curso figura como aprobado desde 10.50 puntos. Por debajo de ese umbral, aparece en riesgo mientras quede peso sin calificar y desaprobado al completar el 100 %.
+| Estado | Interpretación |
+| --- | --- |
+| `YA_APROBADO` | La nota más baja de la escala en lo pendiente basta para aprobar. |
+| `ALCANZABLE` | La nota necesaria está dentro de la escala. |
+| `INALCANZABLE` | La nota necesaria supera el máximo. |
+| `APROBADO_FINAL` / `DESAPROBADO_FINAL` | El 100 % tiene nota y `notaMinimaNecesaria` es `null`. |
+
+El promedio del ciclo sigue ponderando el promedio actual de cada curso por sus créditos. En la captura, los 13 créditos de 2026-II dan `(7.48 × 4 + 13.00 × 5 + 8.25 × 4) / 13 ≈ 9.84`.
 
 ## Tecnologías
 
@@ -98,12 +121,16 @@ Abre [http://localhost:5173](http://localhost:5173), el origen permitido por la 
 
 ## Endpoints principales
 
-Todas las rutas parten de `http://localhost:8080/api/v1`. Las dos rutas de autenticación son públicas. Para las demás, envía `Authorization: Bearer <token>`. Las solicitudes con cuerpo usan JSON.
+Todas las rutas parten de `http://localhost:8080/api/v1`. Solo el registro y el inicio de sesión son públicos. Para las demás rutas, envía `Authorization: Bearer <token>`. Las solicitudes con cuerpo usan JSON.
+
+El registro y el inicio de sesión incluyen el JWT y los datos del perfil. `GET /auth/me` y `PATCH /auth/sistema` devuelven el perfil sin renovar el token. Además de nombre y correo, incluye `sistemaCalificacion`, `escalaMin`, `escalaMax`, `notaMinimaAprobatoria`, `notaObjetivoEfectiva` y `decimalesFinal`. Para cambiar a Chile, envía `{"sistemaCalificacion":"CHILE_7"}` a `PATCH /api/v1/auth/sistema`.
 
 | Método | Ruta | Operación | Campos del cuerpo |
 | --- | --- | --- | --- |
 | POST | `/auth/register` | Registrar una cuenta | `nombre`, `email`, `password` |
 | POST | `/auth/login` | Iniciar sesión | `email`, `password` |
+| GET | `/auth/me` | Consultar el perfil y la escala actual | — |
+| PATCH | `/auth/sistema` | Cambiar la escala de la cuenta | `sistemaCalificacion` |
 | GET | `/ciclos` | Listar los ciclos de la cuenta | — |
 | POST | `/ciclos` | Crear un ciclo | `nombre` |
 | GET | `/ciclos/{id}` | Consultar un ciclo y su promedio | — |
@@ -124,6 +151,7 @@ Las pruebas del backend usan H2 en memoria. Puedes ejecutarlas con MySQL apagado
 Set-Location backend
 .\mvnw.cmd test
 Set-Location ../frontend
+node --test test/simular.test.mjs
 npm.cmd run lint
 npm.cmd run build
 ```

@@ -32,27 +32,25 @@
   background: var(--base);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --base: #10131b;
-    --panel: #191d28;
-    --subtle: #222837;
-    --line: #333a4a;
-    --input: #717d95;
-    --ink: #f2f4fa;
-    --secondary: #c7cede;
-    --muted: #a1acc3;
-    --accent: #9db6ff;
-    --accent-hover: #bed0ff;
-    --on-accent: #0d2058;
-    --selection: #222f53;
-    --positive: #7fd8ae;
-    --warning: #f1b961;
-    --negative: #ff989e;
-    --on-negative: #431219;
-    --error-bg: #391f29;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --base: #10131b;
+  --panel: #191d28;
+  --subtle: #222837;
+  --line: #333a4a;
+  --input: #717d95;
+  --ink: #f2f4fa;
+  --secondary: #c7cede;
+  --muted: #a1acc3;
+  --accent: #9db6ff;
+  --accent-hover: #bed0ff;
+  --on-accent: #0d2058;
+  --selection: #222f53;
+  --positive: #7fd8ae;
+  --warning: #f1b961;
+  --negative: #ff989e;
+  --on-negative: #431219;
+  --error-bg: #391f29;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -64,7 +62,7 @@ h1, h2, h3 { line-height: 1.2; text-wrap: pretty; }
 h2 { font-size: 20px; }
 h3 { font-size: 16px; }
 h1, h2, h3, p, th, td, button { overflow-wrap: anywhere; }
-button, input {
+button, input, select {
   font: inherit;
   font-variant-numeric: tabular-nums;
   color: inherit;

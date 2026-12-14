@@ -36,6 +36,12 @@ public class Usuario implements UserDetails {
     @Column(nullable = false)
     private String password;
 
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sistema_calificacion", nullable = false, length = 20)
+    @org.hibernate.annotations.ColumnDefault("'PERU_20'")
+    private SistemaCalificacion sistemaCalificacion = SistemaCalificacion.PERU_20;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_USER"));

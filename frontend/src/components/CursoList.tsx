@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, ChevronRight, Plus } from 'lucide-react';
 import { formatNumber } from '../academicNumber';
 import { api, ApiError } from '../services/api';
-import type { CicloResponse, CursoResponse } from '../types/academic';
+import type { CicloResponse, CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
 import { Dialog } from './Dialog';
 import { EvaluacionManager } from './EvaluacionManager';
@@ -11,20 +11,26 @@ import './CursoList.css';
 
 interface CursoListProps {
   ciclo: CicloResponse;
+  perfil: Perfil;
   onDataChange: () => void;
 }
 
-const statusLabels: Record<string, string> = {
-  APROBADO: 'Aprobado',
-  EN_RIESGO: 'En riesgo',
-  DESAPROBADO: 'Desaprobado',
-};
+function resumen(curso: CursoResponse, perfil: Perfil) {
+  const final = curso.notaFinalRedondeada.toFixed(perfil.decimalesFinal);
+  switch (curso.estadoMeta) {
+    case 'ALCANZABLE': return `Necesitas ${curso.notaMinimaNecesaria} en el ${curso.pesoPendiente}%`;
+    case 'YA_APROBADO': return 'Aprobación asegurada';
+    case 'INALCANZABLE': return 'Meta inalcanzable';
+    case 'APROBADO_FINAL': return `Aprobado con ${final}`;
+    case 'DESAPROBADO_FINAL': return `Desaprobado con ${final}`;
+  }
+}
 
 const compactView = window.matchMedia('(max-width: 1139px)');
 
-export function CursoList({ ciclo, onDataChange }: CursoListProps) {
+export function CursoList({ ciclo, perfil, onDataChange }: CursoListProps) {
   const load = useCallback(() => api.getCursos(ciclo.id), [ciclo.id]);
-  const { data: cursos, loading, error, refresh } = useAcademicList(load, 'No se pudieron cargar tus cursos');
+  const { data: cursos, loading, error, refresh } = useAcademicList(load, 'No se pudieron cargar tus cursos', perfil.sistemaCalificacion);
   const [creating, setCreating] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [compact, setCompact] = useState(compactView.matches);
@@ -55,7 +61,7 @@ export function CursoList({ ciclo, onDataChange }: CursoListProps) {
           <>
             <div className="cycle-average">
               <span>Promedio ponderado</span>
-              <strong>{formatNumber(ciclo.promedioPonderado)} <span>/ 20</span></strong>
+              <strong>{formatNumber(ciclo.promedioPonderado)} <span>/ {perfil.escalaMax}</span></strong>
             </div>
             <button type="button" className="btn primary" onClick={() => setCreating(true)}>
               <Plus aria-hidden="true" /> Nuevo curso
@@ -85,13 +91,13 @@ export function CursoList({ ciclo, onDataChange }: CursoListProps) {
                     onClick={() => setSelectedId(curso.id)}>
                     <span className="course-meta">
                       <span>{curso.codigo} · {curso.creditos === 1 ? '1 crédito' : `${curso.creditos} créditos`}</span>
-                      <span className="course-status" data-status={curso.estado}>{statusLabels[curso.estado] ?? curso.estado}</span>
                     </span>
                     <strong className="course-title">{curso.nombre}<ChevronRight aria-hidden="true" /></strong>
                     <span className="course-numbers">
                       <span>Promedio <strong>{formatNumber(curso.promedioActual)}</strong></span>
-                      <span>{formatNumber(curso.porcentajeEvaluado)}% evaluado</span>
+                      <span>{curso.pesoEvaluado}% evaluado</span>
                     </span>
+                    <span className="course-status" data-status={curso.estadoMeta}>{resumen(curso, perfil)}</span>
                   </button>
                 </li>
               ))}
@@ -99,7 +105,7 @@ export function CursoList({ ciclo, onDataChange }: CursoListProps) {
           </section>
 
           {selected && (
-            <EvaluacionManager key={selected.id} curso={selected} onDataChange={refreshGrades}
+            <EvaluacionManager key={selected.id} curso={selected} perfil={perfil} onDataChange={refreshGrades}
               onClose={compact ? () => setSelectedId(null) : undefined} />
           )}
         </div>
