@@ -1,134 +1,109 @@
+import { useState } from 'react';
+import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { formatNumber } from '../academicNumber';
-import { useState, useEffect } from 'react';
 import { api, ApiError } from '../services/api';
 import type { CicloResponse } from '../types/academic';
+import { Dialog } from './Dialog';
 
 interface CicloManagerProps {
-  selectedCicloId: number | null;
-  onSelectCiclo: (id: number) => void;
-  refreshKey: number;
-  onDataChange: () => void;
+  ciclos: CicloResponse[];
+  selected?: CicloResponse;
+  onSelect: (id: number) => void;
+  onNew: () => void;
+  disabled: boolean;
 }
 
-export function CicloManager({ selectedCicloId, onSelectCiclo, refreshKey, onDataChange }: CicloManagerProps) {
-  const [ciclos, setCiclos] = useState<CicloResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+export function CicloManager({ ciclos, selected, onSelect, onNew, disabled }: CicloManagerProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <aside className="sidebar" aria-label="Gestor de ciclos">
+      <div className="cycles-heading">
+        <h2>Mis ciclos</h2>
+        {selected && (
+          <>
+            <button type="button" className="cycle-switch" aria-expanded={expanded}
+              aria-controls="cycles" onClick={() => setExpanded(!expanded)}>
+              <CalendarDays aria-hidden="true" />
+              Mis ciclos
+              <ChevronDown aria-hidden="true" />
+            </button>
+            <button className="icon-btn new-cycle" type="button" onClick={() => { setExpanded(false); onNew(); }}
+              disabled={disabled} aria-label="Nuevo ciclo" title="Nuevo ciclo">
+              <Plus aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {selected ? (
+        <ul className="cycles" id="cycles" data-expanded={expanded}>
+          {ciclos.map((ciclo) => (
+            <li key={ciclo.id}>
+              <button type="button" aria-current={selected.id === ciclo.id ? 'true' : undefined}
+                onClick={() => { onSelect(ciclo.id); setExpanded(false); }}>
+                <CalendarDays aria-hidden="true" />
+                <span className="cycle-info">
+                  <strong>{ciclo.nombre}</strong>
+                  <span>Promedio {formatNumber(ciclo.promedioPonderado)}</span>
+                </span>
+                {ciclo.activo && <span className="active-cycle">Activo</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        !disabled && <p className="no-cycles">Aquí aparecerán tus ciclos y sus promedios.</p>
+      )}
+    </aside>
+  );
+}
+
+interface NuevoCicloProps {
+  onClose?: () => void;
+  onCreated: (ciclo: CicloResponse) => void;
+}
+
+export function NuevoCiclo({ onClose, onCreated }: NuevoCicloProps) {
+  const [nombre, setNombre] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [formNombre, setFormNombre] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    api.getCiclos()
-      .then((data) => {
-        if (!active) return;
-        setCiclos(data);
-        setError(null);
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof ApiError ? err.mensaje : 'Error al cargar ciclos');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [refreshKey]);
-
-  const handleCreateCiclo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!formNombre.trim()) {
-      setFormError('El nombre es obligatorio');
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!nombre.trim()) {
+      setError('Escribe el nombre del ciclo');
       return;
     }
     setSubmitting(true);
+    setError(null);
     try {
-      await api.createCiclo({ nombre: formNombre.trim() });
-      setFormNombre('');
-      setShowForm(false);
-      onDataChange();
+      const created = await api.createCiclo({ nombre: nombre.trim() });
+      onCreated(created);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFormError(err.mensaje);
-      } else {
-        setFormError('Error al crear ciclo');
-      }
-    } finally {
+      setError(err instanceof ApiError ? err.mensaje : 'No se pudo crear el ciclo');
       setSubmitting(false);
     }
   };
 
-  const handleSelectCiclo = (id: number) => {
-    onSelectCiclo(id);
-  };
-
-  if (loading) {
-    return <div className="ciclo-manager loading">Cargando ciclos...</div>;
-  }
-
-  return (
-    <section className="ciclo-manager">
-      <header className="section-header">
-        <h2>Gestor de Ciclos</h2>
-        <button
-          className="btn btn-primary"
-          onClick={() => setShowForm(!showForm)}
-          aria-expanded={showForm}
-        >
-          {showForm ? 'Cancelar' : 'Nuevo Ciclo'}
-        </button>
-      </header>
-
-      {error && <div className="alert alert-error">{error}</div>}
-
-      {showForm && (
-        <form className="ciclo-form" onSubmit={handleCreateCiclo}>
-          <h3>Crear Nuevo Ciclo</h3>
-          <div className="form-group">
-            <label htmlFor="ciclo-nombre">Nombre del ciclo</label>
-            <input
-              id="ciclo-nombre"
-              type="text"
-              value={formNombre}
-              onChange={(e) => setFormNombre(e.target.value)}
-              placeholder="Ej: 2024-1, Segundo Semestre 2024"
-              disabled={submitting}
-            />
-          </div>
-          {formError && <div className="form-error">{formError}</div>}
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Creando...' : 'Crear Ciclo'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="ciclo-list">
-        {ciclos.length === 0 ? (
-          <p className="empty-state">No hay ciclos registrados. Crea tu primer ciclo.</p>
-        ) : (
-          <ul className="ciclo-items">
-            {ciclos.map((ciclo) => (
-              <li
-                key={ciclo.id}
-                className={`ciclo-item ${ciclo.id === selectedCicloId ? 'active' : ''} ${ciclo.activo ? 'activo' : ''}`}
-                onClick={() => handleSelectCiclo(ciclo.id)}
-              >
-                <div className="ciclo-info">
-                  <span className="ciclo-nombre">{ciclo.nombre}</span>
-                  <span className="ciclo-promedio">Promedio: {formatNumber(ciclo.promedioPonderado)}</span>
-                </div>
-                <div className="ciclo-badges">
-                  {ciclo.activo && <span className="badge badge-activo">Activo</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+  const form = (
+    <form className="entry-form" onSubmit={handleSubmit}>
+      <div className="field">
+        <label htmlFor="ciclo-nombre">Nombre del ciclo</label>
+        <input id="ciclo-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
+          placeholder="Por ejemplo, 2026-II" disabled={submitting} required />
       </div>
-    </section>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="form-actions">
+        {onClose && <button type="button" className="btn" onClick={onClose} disabled={submitting}>Cancelar</button>}
+        <button type="submit" className="btn primary" disabled={submitting}>
+          {submitting ? 'Creando…' : 'Crear ciclo'}
+        </button>
+      </div>
+    </form>
   );
+
+  return onClose
+    ? <Dialog title="Nuevo ciclo" onClose={onClose} busy={submitting}>{form}</Dialog>
+    : form;
 }

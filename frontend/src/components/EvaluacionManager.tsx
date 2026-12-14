@@ -1,329 +1,248 @@
+import { useCallback, useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { academicNumber, formatNumber } from '../academicNumber';
-import { useState, useEffect } from 'react';
 import { api, ApiError } from '../services/api';
-import type { EvaluacionResponse } from '../types/academic';
+import type { CursoResponse } from '../types/academic';
+import { useAcademicList } from '../useAcademicList';
+import { Dialog } from './Dialog';
+import { ListFeedback } from './ListFeedback';
+import './EvaluacionManager.css';
 
 interface EvaluacionManagerProps {
-  cursoId: number;
-  cursoNombre: string;
+  curso: CursoResponse;
   onDataChange: () => void;
+  onClose?: () => void;
 }
 
-export function EvaluacionManager({ cursoId, cursoNombre, onDataChange }: EvaluacionManagerProps) {
-  const [evaluaciones, setEvaluaciones] = useState<EvaluacionResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    nombre: '',
-    pesoPorcentaje: '',
-  });
+type Action =
+  | { type: 'create' }
+  | { type: 'grade' | 'delete'; id: number };
+
+export function EvaluacionManager({ curso, onDataChange, onClose }: EvaluacionManagerProps) {
+  const load = useCallback(() => api.getEvaluaciones(curso.id), [curso.id]);
+  const { data: evaluaciones, setData, loading, error, refresh } =
+    useAcademicList(load, 'No se pudieron cargar las evaluaciones');
+  const [action, setAction] = useState<Action | null>(null);
+  const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editNota, setEditNota] = useState('');
-  const [editError, setEditError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
 
-  const [savingNota, setSavingNota] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
-  const busy = submitting || savingNota || deletingId !== null;
+  // Trabajar en centésimas evita que el redondeo deje peso disponible al llegar al 100%.
+  let assigned = 0;
+  let graded = 0;
+  for (const evaluation of evaluaciones) {
+    const weight = Math.round(academicNumber(evaluation.pesoPorcentaje) * 100);
+    assigned += weight;
+    if (evaluation.nota != null) graded += weight;
+  }
+  const remaining = Math.max(0, 10000 - assigned) / 100;
 
-  // El peso reservado incluye las evaluaciones pendientes de nota.
-  const pesoCentesimas = evaluaciones.reduce(
-    (sum, ev) => sum + Math.round(academicNumber(ev.pesoPorcentaje) * 100), 0
-  );
-  const totalPeso = pesoCentesimas / 100;
-  const pesoRestante = Math.max(0, 10000 - pesoCentesimas) / 100;
-
-  useEffect(() => {
-    let active = true;
-    api.getEvaluaciones(cursoId)
-      .then((data) => {
-        if (!active) return;
-        setEvaluaciones(data);
-        setError(null);
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof ApiError ? err.mensaje : 'Error al cargar evaluaciones');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [cursoId]);
-
-  const handleCreateEvaluacion = async (e: React.FormEvent) => {
-    e.preventDefault();
+  function changeAction(next: Action | null) {
+    setAction(next);
     setFormError(null);
-    if (!formData.nombre.trim()) {
-      setFormError('El nombre es obligatorio');
-      return;
-    }
-    const peso = Number(formData.pesoPorcentaje);
-    if (!Number.isFinite(peso) || peso < 0.01 || peso > 100) {
-      setFormError('El peso debe estar entre 0.01 y 100');
-      return;
-    }
-    if (peso > pesoRestante) {
-      setFormError(`El peso excede el límite. Peso disponible: ${formatNumber(pesoRestante)}%`);
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const created = await api.createEvaluacion(cursoId, {
-        nombre: formData.nombre.trim(),
-        pesoPorcentaje: peso,
-      });
-      setEvaluaciones((prev) => [...prev, created]);
-      setFormData({ nombre: '', pesoPorcentaje: '' });
-      setShowForm(false);
-      onDataChange();
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setFormError(err.mensaje);
-      } else {
-        setFormError('Error al crear evaluación');
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleUpdateNota = async (evaluacionId: number, nota: string) => {
-    setEditError(null);
-    const notaNum = Number(nota);
-    if (!nota.trim() || !Number.isFinite(notaNum) || notaNum < 0 || notaNum > 20) {
-      setEditError('La nota debe estar entre 0 y 20');
-      return;
-    }
-
-    setSavingNota(true);
-    try {
-      const updated = await api.updateNota(evaluacionId, { nota: Number(formatNumber(notaNum)) });
-      setEvaluaciones((prev) => prev.map((ev) => ev.id === evaluacionId ? updated : ev));
-      setEditingId(null);
-      onDataChange();
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setEditError(err.mensaje);
-      } else {
-        setEditError('Error al actualizar nota');
-      }
-    } finally {
-      setSavingNota(false);
-    }
-  };
-
-  const handleDeleteEvaluacion = async (evaluacionId: number) => {
-    setDeletingId(evaluacionId);
-    try {
-      await api.deleteEvaluacion(evaluacionId);
-      setEvaluaciones((prev) => prev.filter((ev) => ev.id !== evaluacionId));
-      setConfirmDeleteId(null);
-      onDataChange();
-    } catch (err) {
-      if (err instanceof ApiError) {
-        alert(err.mensaje);
-      } else {
-        alert('Error al eliminar evaluación');
-      }
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const startEditNota = (evaluacion: EvaluacionResponse) => {
-    setEditingId(evaluacion.id);
-    setEditNota(String(evaluacion.nota ?? ''));
-    setConfirmDeleteId(null);
-    setEditError(null);
-  };
-
-  const cancelEditNota = () => {
-    setEditingId(null);
-    setEditError(null);
-  };
-
-  if (loading) {
-    return <div className="evaluacion-manager loading">Cargando evaluaciones...</div>;
+    setNotice('');
   }
 
-  return (
-    <div className="evaluacion-manager">
-      <div className="evaluacion-header">
-        <h4>Evaluaciones - {cursoNombre}</h4>
-        <div className="peso-progress-container">
-          <div className="peso-progress-label">
-            <span>Peso acumulado: {formatNumber(totalPeso)}%</span>
-            <span>Restante: {formatNumber(pesoRestante)}%</span>
-          </div>
-          <div className="progress-bar">
-            <div
-              className="progress-fill"
-              style={{ width: `${Math.min(totalPeso, 100)}%` }}
-            ></div>
-          </div>
-        </div>
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !action) return;
+
+    const fields = new FormData(event.currentTarget);
+    setFormError(null);
+    setBusy(true);
+    try {
+      if (action.type === 'create') {
+        const nombre = String(fields.get('nombre') ?? '').trim();
+        const peso = Number(fields.get('peso'));
+        if (!nombre) {
+          setFormError('Escribe el nombre de la evaluación');
+          return;
+        }
+        if (!Number.isFinite(peso) || peso < 0.01 || peso > 100) {
+          setFormError('El peso debe estar entre 0.01 y 100');
+          return;
+        }
+        if (peso > remaining) {
+          setFormError(`El peso supera el ${formatNumber(remaining)}% disponible`);
+          return;
+        }
+        const created = await api.createEvaluacion(curso.id, { nombre, pesoPorcentaje: peso });
+        setData((items) => [...items, created]);
+        setNotice('Evaluación creada');
+      } else if (action.type === 'grade') {
+        const nota = String(fields.get('nota') ?? '').trim();
+        const value = Number(nota);
+        if (!nota || !Number.isFinite(value) || value < 0 || value > 20) {
+          setFormError('La nota debe estar entre 0 y 20');
+          return;
+        }
+        const updated = await api.updateNota(action.id, { nota: Number(formatNumber(value)) });
+        setData((items) => items.map((item) => item.id === updated.id ? updated : item));
+        setNotice('Nota guardada');
+      } else {
+        await api.deleteEvaluacion(action.id);
+        setData((items) => items.filter((item) => item.id !== action.id));
+        setNotice('Evaluación eliminada');
+      }
+      setAction(null);
+      onDataChange();
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.mensaje : 'No se pudo guardar el cambio. Vuelve a intentarlo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const editing = action?.type === 'grade';
+  const deleting = action?.type === 'delete';
+  const formActions = (
+    <>
+      {formError && <p className="error" role="alert">{formError}</p>}
+      <div className="form-actions">
+        <button type="button" className="btn" autoFocus={deleting} onClick={() => changeAction(null)} disabled={busy}>Cancelar</button>
+        <button type="submit" className={`btn ${deleting ? 'danger' : 'primary'}`} disabled={busy}>
+          {deleting ? (busy ? 'Eliminando…' : 'Eliminar') : (busy ? 'Guardando…' : 'Guardar')}
+        </button>
       </div>
+    </>
+  );
 
-      {error && <div className="alert alert-error">{error}</div>}
+  function handleEscape(event: React.KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      if (!busy) changeAction(null);
+    }
+  }
 
-      <button
-        className="btn btn-secondary btn-sm"
-        onClick={() => setShowForm(!showForm)}
-        disabled={busy || !!error}
-        aria-expanded={showForm}
-      >
-        {showForm ? 'Cancelar' : 'Nueva Evaluación'}
-      </button>
-
-      {showForm && (
-        <form className="evaluacion-form" onSubmit={handleCreateEvaluacion}>
-          <h4>Registrar Evaluación</h4>
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="eval-nombre">Nombre</label>
-              <input
-                id="eval-nombre"
-                type="text"
-                value={formData.nombre}
-                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                placeholder="Ej: Parcial 1, Proyecto Final"
-                disabled={submitting}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="eval-peso">Peso (%)</label>
-              <input
-                id="eval-peso"
-                type="number"
-                step="0.01"
-                min="0.01"
-                max="100"
-                value={formData.pesoPorcentaje}
-                onChange={(e) => setFormData({ ...formData, pesoPorcentaje: e.target.value })}
-                placeholder="Ej: 25"
-                disabled={submitting}
-              />
-            </div>
-          </div>
-          {formError && <div className="form-error">{formError}</div>}
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {submitting ? 'Guardando...' : 'Guardar Evaluación'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {evaluaciones.length === 0 ? (
-        <p className="empty-state">No hay evaluaciones registradas.</p>
+  const content = (
+    <div className="evaluation-content">
+      <p className="evaluation-course">{curso.nombre}</p>
+      {loading || error ? (
+        <ListFeedback name="evaluaciones" error={error} retry={refresh} />
       ) : (
-        <div className="evaluacion-table-container">
-          <table className="evaluacion-table">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Peso</th>
-                <th>Nota</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {evaluaciones.map((evaluacion) => (
-                <tr key={evaluacion.id}>
-                  <td>{evaluacion.nombre}</td>
-                  <td>{formatNumber(evaluacion.pesoPorcentaje)}%</td>
-                  <td>
-                    {editingId === evaluacion.id ? (
-                      <div className="inline-edit">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="20"
-                          value={editNota}
-                          disabled={savingNota}
-                          onChange={(e) => setEditNota(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleUpdateNota(evaluacion.id, editNota);
-                            if (e.key === 'Escape') cancelEditNota();
-                          }}
-                          className="edit-input"
-                          autoFocus
-                          aria-label="Editar nota"
-                        />
-                        {editError && <span className="edit-error">{editError}</span>}
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`nota-display-btn ${evaluacion.nota == null ? '' : academicNumber(evaluacion.nota) >= 10.5 ? 'aprobado' : 'desaprobado'}`}
-                        disabled={busy}
-                        onClick={() => startEditNota(evaluacion)}
-                        aria-label={`Editar nota: ${evaluacion.nota == null ? 'Sin nota' : formatNumber(evaluacion.nota)}`}
-                        title="Click para editar la nota"
-                      >
-                        <span className="nota-value">{evaluacion.nota == null ? 'Sin nota' : formatNumber(evaluacion.nota)}</span>
-                        <span className="edit-icon" aria-hidden="true">✎</span>
-                      </button>
-                    )}
-                  </td>
-                  <td>
-                    <div className="action-buttons">
-                      {editingId === evaluacion.id ? (
-                        <>
-                          <button
-                            className="btn btn-success btn-sm"
-                            onClick={() => handleUpdateNota(evaluacion.id, editNota)}
-                            disabled={busy || !editNota.trim()}
-                          >
-                            Guardar
-                          </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            disabled={savingNota}
-                            onClick={cancelEditNota}
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : confirmDeleteId === evaluacion.id ? (
-                        <>
-                          <button
-                            className="btn btn-danger btn-sm"
-                            onClick={() => handleDeleteEvaluacion(evaluacion.id)}
-                            disabled={busy}
-                          >
-                            {deletingId === evaluacion.id ? 'Eliminando...' : 'Confirmar borrado'}
-                          </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => setConfirmDeleteId(null)}
-                            disabled={busy}
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          className="btn btn-danger btn-sm"
-                          onClick={() => setConfirmDeleteId(evaluacion.id)}
-                          disabled={busy}
-                        >
-                          Eliminar
-                        </button>
-                      )}
-                    </div>
-                  </td>
+        <>
+          <WeightOverview assigned={assigned / 100} graded={graded / 100} remaining={remaining} />
+          {action?.type === 'create' ? (
+            <form className="entry-form evaluation-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
+              <h3>Nueva evaluación</h3>
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="eval-nombre">Nombre</label>
+                  <input autoFocus id="eval-nombre" name="nombre" placeholder="Examen parcial" disabled={busy} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="eval-peso">Peso (%)</label>
+                  <input id="eval-peso" name="peso" type="number" inputMode="decimal" step="0.01"
+                    min="0.01" max="100" placeholder="25" disabled={busy} required />
+                </div>
+              </div>
+              {formActions}
+            </form>
+          ) : (
+            <div className="evaluation-tools">
+              {remaining > 0 ? (
+                <button type="button" className="btn add-evaluation" disabled={busy || !!action}
+                  onClick={() => changeAction({ type: 'create' })}>
+                  <Plus aria-hidden="true" /> Nueva evaluación
+                </button>
+              ) : (
+                <span>Ya asignaste el 100% del peso</span>
+              )}
+              <span role="status">{notice}</span>
+            </div>
+          )}
+
+          {evaluaciones.length === 0 ? (
+            !action && <p className="empty-evaluations">Aún no hay evaluaciones. Agrega la primera con su peso y registra la nota cuando la tengas.</p>
+          ) : (
+            <table className="evaluations" aria-label={`Evaluaciones de ${curso.nombre}`}>
+              <thead>
+                <tr>
+                  <th scope="col">Evaluación</th>
+                  <th scope="col">Peso</th>
+                  <th scope="col">Nota</th>
+                  <th scope="col"><span className="sr-only">Acciones</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {evaluaciones.map((item) => {
+                  if ((editing || deleting) && action.id === item.id) {
+                    return (
+                      <tr key={item.id}>
+                        <td colSpan={4}>
+                          <form className="entry-form row-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
+                            {editing ? (
+                              <div className="field">
+                                <label htmlFor="nota">Nota de {item.nombre} (0 a 20)</label>
+                                <input id="nota" type="number" name="nota" inputMode="decimal" autoFocus
+                                  min="0" max="20" step="0.01" defaultValue={item.nota ?? ''} disabled={busy} required />
+                              </div>
+                            ) : (
+                              <p>¿Eliminar <strong>{item.nombre}</strong> y su nota?</p>
+                            )}
+                            {formActions}
+                          </form>
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  const grade = item.nota == null ? 'Sin nota' : formatNumber(item.nota);
+                  const result = item.nota == null ? '' : academicNumber(item.nota) >= 10.5 ? 'passed' : 'failed';
+                  return (
+                    <tr key={item.id}>
+                      <th scope="row">{item.nombre}</th>
+                      <td>{formatNumber(item.pesoPorcentaje)}%</td>
+                      <td>
+                        <button className={`grade ${result}`} type="button" disabled={busy || !!action}
+                          aria-label={`Editar nota de ${item.nombre}, ${grade}`} title="Editar nota"
+                          onClick={() => changeAction({ type: 'grade', id: item.id })}>
+                          {grade}<Pencil aria-hidden="true" />
+                        </button>
+                      </td>
+                      <td>
+                        <button className="icon-btn remove" type="button" disabled={busy || !!action}
+                          aria-label={`Eliminar ${item.nombre}`} title="Eliminar evaluación"
+                          onClick={() => changeAction({ type: 'delete', id: item.id })}>
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </>
       )}
+    </div>
+  );
+
+  if (onClose) {
+    return <Dialog title="Evaluaciones" onClose={onClose} busy={busy}>{content}</Dialog>;
+  }
+  return (
+    <section className="evaluation-panel" aria-label="Evaluaciones">
+      <h2>Evaluaciones</h2>
+      {content}
+    </section>
+  );
+}
+
+function WeightOverview({ assigned, graded, remaining }: { assigned: number; graded: number; remaining: number }) {
+  const pending = assigned - graded;
+  return (
+    <div className="weights">
+      <div className="weight-total">Peso asignado <strong>{formatNumber(assigned)}%</strong></div>
+      <div className="weight-bar" aria-hidden="true">
+        <span style={{ width: `${graded}%` }} />
+        <span style={{ width: `${pending}%` }} />
+      </div>
+      <dl>
+        <div><dt>Con nota</dt><dd>{formatNumber(graded)}%</dd></div>
+        <div><dt>Sin nota</dt><dd>{formatNumber(pending)}%</dd></div>
+        <div><dt>Disponible</dt><dd>{formatNumber(remaining)}%</dd></div>
+      </dl>
     </div>
   );
 }

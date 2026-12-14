@@ -1,89 +1,104 @@
 import { useEffect, useState } from 'react';
+import { CalendarDays, LogOut } from 'lucide-react';
 import { AuthForm } from './components/AuthForm';
-import { CicloManager } from './components/CicloManager';
+import { Brand } from './components/Brand';
+import { CicloManager, NuevoCiclo } from './components/CicloManager';
 import { CursoList } from './components/CursoList';
-import { clearSession, getSession, SESSION_EXPIRED_EVENT } from './services/api';
-import type { AuthResponse, Session } from './types/academic';
+import { ListFeedback } from './components/ListFeedback';
+import { api, clearSession, getSession, SESSION_EXPIRED_EVENT } from './services/api';
+import type { Session } from './types/academic';
+import { useAcademicList } from './useAcademicList';
 import './App.css';
 
 function App() {
-  const [session, setSession] = useState<Session | null>(() => getSession());
-  const [selectedCicloId, setSelectedCicloId] = useState<number | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [session, setSession] = useState<Session | null>(getSession);
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
-    const handleSessionExpired = () => {
+    function handleSessionExpired() {
+      setExpired(true);
       setSession(null);
-      setSelectedCicloId(null);
-      setRefreshKey((k) => k + 1);
-    };
+    }
+
+    function syncSession() {
+      setSession(getSession());
+    }
 
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    window.addEventListener('storage', syncSession);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+      window.removeEventListener('storage', syncSession);
+    };
   }, []);
 
-  const handleAuthenticated = (auth: AuthResponse) => {
-    setSession({ token: auth.token, nombre: auth.nombre, email: auth.email });
-    setSelectedCicloId(null);
-    setRefreshKey((k) => k + 1);
-  };
-
-  const handleLogout = () => {
-    clearSession();
-    setSession(null);
-    setSelectedCicloId(null);
-    setRefreshKey((k) => k + 1);
-  };
-
-  const handleSelectCiclo = (id: number) => {
-    setSelectedCicloId(id);
-  };
-
-  const handleDataChange = () => {
-    setRefreshKey((k) => k + 1);
-  };
-
   if (!session) {
-    return <AuthForm onAuthenticated={handleAuthenticated} />;
+    return <AuthForm expired={expired} onAuthenticated={setSession} />;
   }
+
+  const logout = () => {
+    clearSession();
+    setExpired(false);
+    setSession(null);
+  };
+
+  return <Workspace key={session.email} session={session} onLogout={logout} />;
+}
+
+function Workspace({ session, onLogout }: { session: Session; onLogout: () => void }) {
+  const { data: ciclos, loading, error, refresh } = useAcademicList(api.getCiclos, 'No se pudieron cargar tus ciclos');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
+  const active = ciclos.find((ciclo) => ciclo.activo);
+  const selected = ciclos.find((ciclo) => ciclo.id === selectedId) ?? active ?? ciclos[0];
+  const context = active ?? selected;
+  const initials = session.nombre.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
   return (
     <div className="app">
-      <header className="app-header">
-        <div className="app-header-main">
-          <h1>AcademicTrack</h1>
-          <p className="subtitle">Seguimiento académico de ciclos y cursos</p>
-        </div>
-        <div className="app-user">
-          <span className="app-user-name" title={session.email}>
-            {session.nombre}
-          </span>
-          <button className="btn btn-secondary btn-sm" onClick={handleLogout}>
-            Cerrar Sesión
+      <header className="topbar">
+        <Brand />
+        {context && (
+          <div className="cycle-context">
+            <CalendarDays aria-hidden="true" />
+            {active ? 'Ciclo activo' : 'Ciclo'}
+            <strong title={context.nombre}>{context.nombre}</strong>
+          </div>
+        )}
+        <div className="account">
+          <span className="avatar" aria-hidden="true">{initials}</span>
+          <span className="username" title={session.email}>{session.nombre}</span>
+          <button className="logout" type="button" onClick={onLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
+            <LogOut aria-hidden="true" /><span>Cerrar sesión</span>
           </button>
         </div>
       </header>
 
-      <main className="app-main">
-        <div className="layout">
-          <aside className="sidebar">
-            <CicloManager
-              selectedCicloId={selectedCicloId}
-              onSelectCiclo={handleSelectCiclo}
-              onDataChange={handleDataChange}
-              refreshKey={refreshKey}
-            />
-          </aside>
-          <section className="content">
-            <CursoList
-              cicloId={selectedCicloId}
-              onDataChange={handleDataChange}
-              refreshKey={refreshKey}
-              key={selectedCicloId}
-            />
-          </section>
-        </div>
-      </main>
+      <div className="app-grid">
+        <CicloManager ciclos={ciclos} selected={selected} onSelect={setSelectedId}
+          onNew={() => setCreating(true)} disabled={loading || !!error} />
+        <main className="workspace">
+          {loading || error ? (
+            <ListFeedback name="ciclos" error={error} retry={refresh} />
+          ) : selected ? (
+            <CursoList key={selected.id} ciclo={selected} onDataChange={refresh} />
+          ) : (
+            <section className="first-cycle">
+              <h1>Tu primer ciclo</h1>
+              <p>Crea un ciclo para agrupar tus cursos y calcular tu promedio ponderado.</p>
+              <NuevoCiclo onCreated={(ciclo) => { setSelectedId(ciclo.id); refresh(); }} />
+            </section>
+          )}
+        </main>
+      </div>
+
+      {creating && (
+        <NuevoCiclo onClose={() => setCreating(false)} onCreated={(ciclo) => {
+          setCreating(false);
+          setSelectedId(ciclo.id);
+          refresh();
+        }} />
+      )}
     </div>
   );
 }

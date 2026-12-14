@@ -1,207 +1,188 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BookOpen, ChevronRight, Plus } from 'lucide-react';
 import { formatNumber } from '../academicNumber';
-import { useState, useEffect } from 'react';
 import { api, ApiError } from '../services/api';
-import type { CursoResponse, CursoRequest } from '../types/academic';
+import type { CicloResponse, CursoResponse } from '../types/academic';
+import { useAcademicList } from '../useAcademicList';
+import { Dialog } from './Dialog';
 import { EvaluacionManager } from './EvaluacionManager';
+import { ListFeedback } from './ListFeedback';
+import './CursoList.css';
 
 interface CursoListProps {
-  cicloId: number | null;
-  refreshKey: number;
+  ciclo: CicloResponse;
   onDataChange: () => void;
 }
 
-export function CursoList({ cicloId, refreshKey, onDataChange }: CursoListProps) {
-  const [cursos, setCursos] = useState<CursoResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState<CursoRequest>({
-    codigo: '',
-    nombre: '',
-    creditos: 3,
-  });
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [expandedCursoId, setExpandedCursoId] = useState<number | null>(null);
+const statusLabels: Record<string, string> = {
+  APROBADO: 'Aprobado',
+  EN_RIESGO: 'En riesgo',
+  DESAPROBADO: 'Desaprobado',
+};
+
+const compactView = window.matchMedia('(max-width: 1139px)');
+
+export function CursoList({ ciclo, onDataChange }: CursoListProps) {
+  const load = useCallback(() => api.getCursos(ciclo.id), [ciclo.id]);
+  const { data: cursos, loading, error, refresh } = useAcademicList(load, 'No se pudieron cargar tus cursos');
+  const [creating, setCreating] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [compact, setCompact] = useState(compactView.matches);
+  const selected = cursos.find((curso) => curso.id === selectedId) ?? (compact ? null : cursos[0]);
+  const credits = cursos.reduce((total, curso) => total + curso.creditos, 0);
 
   useEffect(() => {
-    if (cicloId === null) return;
-    let active = true;
-    api.getCursos(cicloId)
-      .then((data) => {
-        if (!active) return;
-        setCursos(data);
-        setError(null);
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof ApiError ? err.mensaje : 'Error al cargar cursos');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [cicloId, refreshKey]);
+    const handleResize = () => setCompact(compactView.matches);
+    compactView.addEventListener('change', handleResize);
+    return () => compactView.removeEventListener('change', handleResize);
+  }, []);
 
-  const handleCreateCurso = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!formData.codigo.trim() || !formData.nombre.trim()) {
-      setFormError('Código y nombre son obligatorios');
+  function refreshGrades() {
+    refresh();
+    onDataChange();
+  }
+
+  if (loading || error) return <ListFeedback name="cursos" error={error} retry={refresh} />;
+
+  return (
+    <>
+      <header className="workspace-heading">
+        <div>
+          <h1>{ciclo.nombre}</h1>
+          <p>{cursos.length === 1 ? '1 curso' : `${cursos.length} cursos`} · {credits === 1 ? '1 crédito' : `${credits} créditos`}</p>
+        </div>
+        {cursos.length > 0 && (
+          <>
+            <div className="cycle-average">
+              <span>Promedio ponderado</span>
+              <strong>{formatNumber(ciclo.promedioPonderado)} <span>/ 20</span></strong>
+            </div>
+            <button type="button" className="btn primary" onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" /> Nuevo curso
+            </button>
+          </>
+        )}
+      </header>
+
+      {cursos.length === 0 ? (
+        <section className="no-courses">
+          <BookOpen aria-hidden="true" />
+          <h2>Agrega tu primer curso</h2>
+          <p>Indica su código, nombre y créditos. Después podrás registrar las evaluaciones y sus pesos.</p>
+          <button className="btn primary" type="button" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" /> Nuevo curso
+          </button>
+        </section>
+      ) : (
+        <div className="course-grid">
+          <section aria-label="Cursos del ciclo">
+            <ul className="courses">
+              {cursos.map((curso) => (
+                <li key={curso.id}>
+                  <button className="course-card" type="button"
+                    aria-pressed={compact ? undefined : selected?.id === curso.id}
+                    aria-haspopup={compact ? 'dialog' : undefined}
+                    onClick={() => setSelectedId(curso.id)}>
+                    <span className="course-meta">
+                      <span>{curso.codigo} · {curso.creditos === 1 ? '1 crédito' : `${curso.creditos} créditos`}</span>
+                      <span className="course-status" data-status={curso.estado}>{statusLabels[curso.estado] ?? curso.estado}</span>
+                    </span>
+                    <strong className="course-title">{curso.nombre}<ChevronRight aria-hidden="true" /></strong>
+                    <span className="course-numbers">
+                      <span>Promedio <strong>{formatNumber(curso.promedioActual)}</strong></span>
+                      <span>{formatNumber(curso.porcentajeEvaluado)}% evaluado</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {selected && (
+            <EvaluacionManager key={selected.id} curso={selected} onDataChange={refreshGrades}
+              onClose={compact ? () => setSelectedId(null) : undefined} />
+          )}
+        </div>
+      )}
+
+      {creating && (
+        <NuevoCurso cicloId={ciclo.id} onClose={() => setCreating(false)}
+          onCreated={(curso) => {
+            setCreating(false);
+            setSelectedId(curso.id);
+            refreshGrades();
+          }} />
+      )}
+    </>
+  );
+}
+
+interface NuevoCursoProps {
+  cicloId: number;
+  onCreated: (curso: CursoResponse) => void;
+  onClose: () => void;
+}
+
+function NuevoCurso({ cicloId, onCreated, onClose }: NuevoCursoProps) {
+  const [codigo, setCodigo] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [creditos, setCreditos] = useState('3');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!codigo.trim() || !nombre.trim()) {
+      setError('Escribe el código y el nombre del curso');
       return;
     }
-    if (formData.creditos < 1 || formData.creditos > 10) {
-      setFormError('Los créditos deben estar entre 1 y 10');
+    const creditCount = Number(creditos);
+    if (!Number.isInteger(creditCount) || creditCount < 1 || creditCount > 10) {
+      setError('Los créditos deben estar entre 1 y 10');
       return;
     }
-    if (!cicloId) return;
 
     setSubmitting(true);
     try {
-      await api.createCurso(cicloId, formData);
-      setFormData({ codigo: '', nombre: '', creditos: 3 });
-      setShowForm(false);
-      onDataChange();
+      const created = await api.createCurso(cicloId, {
+        codigo: codigo.trim(), nombre: nombre.trim(), creditos: creditCount,
+      });
+      onCreated(created);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFormError(err.mensaje);
-      } else {
-        setFormError('Error al crear curso');
-      }
-    } finally {
+      setError(err instanceof ApiError ? err.mensaje : 'No se pudo crear el curso');
       setSubmitting(false);
     }
   };
 
-  const handleToggleExpand = (cursoId: number) => {
-    setExpandedCursoId(expandedCursoId === cursoId ? null : cursoId);
-  };
-
-  const getEstadoClass = (estado: string) => {
-    switch (estado) {
-      case 'APROBADO':
-        return 'badge-aprobado';
-      case 'EN_RIESGO':
-        return 'badge-riesgo';
-      case 'DESAPROBADO':
-        return 'badge-desaprobado';
-      default:
-        return '';
-    }
-  };
-
-  if (!cicloId) {
-    return <div className="curso-list">Selecciona un ciclo para ver sus cursos</div>;
-  }
-
-  if (loading) {
-    return <div className="curso-list loading">Cargando cursos...</div>;
-  }
-
   return (
-    <section className="curso-list">
-      <header className="section-header">
-        <h2>Cursos del Ciclo</h2>
-        <button
-          className="btn btn-primary"
-          onClick={() => setShowForm(!showForm)}
-          aria-expanded={showForm}
-        >
-          {showForm ? 'Cancelar' : 'Nuevo Curso'}
-        </button>
-      </header>
-
-      {error && <div className="alert alert-error">{error}</div>}
-
-      {showForm && (
-        <form className="curso-form" onSubmit={handleCreateCurso}>
-          <h3>Agregar Nuevo Curso</h3>
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="curso-codigo">Código</label>
-              <input
-                id="curso-codigo"
-                type="text"
-                value={formData.codigo}
-                onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
-                placeholder="Ej: CS101"
-                disabled={submitting}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="curso-creditos">Créditos</label>
-              <input
-                id="curso-creditos"
-                type="number"
-                value={formData.creditos}
-                onChange={(e) => setFormData({ ...formData, creditos: parseInt(e.target.value) || 0 })}
-                min="1"
-                max="10"
-                disabled={submitting}
-              />
-            </div>
-          </div>
-          <div className="form-group">
-            <label htmlFor="curso-nombre">Nombre</label>
-            <input
-              id="curso-nombre"
-              type="text"
-              value={formData.nombre}
-              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-              placeholder="Ej: Introducción a la Programación"
-              disabled={submitting}
-            />
-          </div>
-          {formError && <div className="form-error">{formError}</div>}
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Creando...' : 'Crear Curso'}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {cursos.length === 0 ? (
-        <p className="empty-state">No hay cursos en este ciclo. Agrega tu primer curso.</p>
-      ) : (
-        <div className="curso-grid">
-          {cursos.map((curso) => (
-            <article
-              key={curso.id}
-              className={`curso-card ${expandedCursoId === curso.id ? 'expanded' : ''}`}
-            >
-              <div className="curso-header" onClick={() => handleToggleExpand(curso.id)}>
-                <div className="curso-main-info">
-                  <span className="curso-codigo">{curso.codigo}</span>
-                  <h3 className="curso-nombre">{curso.nombre}</h3>
-                </div>
-                <div className="curso-meta">
-                  <span className="curso-creditos">{curso.creditos} créditos</span>
-                  <span className={`badge ${getEstadoClass(curso.estado)}`}>{curso.estado}</span>
-                </div>
-              </div>
-              <div className="curso-details">
-                <div className="curso-stats">
-                  <div className="stat">
-                    <span className="stat-label">Promedio</span>
-                    <span className="stat-value">{formatNumber(curso.promedioActual)}</span>
-                  </div>
-                  <div className="stat">
-                    <span className="stat-label">Evaluado</span>
-                    <span className="stat-value">{formatNumber(curso.porcentajeEvaluado)}%</span>
-                  </div>
-                </div>
-              </div>
-              {expandedCursoId === curso.id && (
-                <EvaluacionManager
-                  cursoId={curso.id}
-                  cursoNombre={curso.nombre}
-                  onDataChange={onDataChange}
-                />
-              )}
-            </article>
-          ))}
+    <Dialog title="Nuevo curso" onClose={onClose} busy={submitting}>
+      <form className="entry-form" onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="curso-nombre">Nombre del curso</label>
+          <input id="curso-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
+            placeholder="Cálculo diferencial" disabled={submitting} required />
         </div>
-      )}
-    </section>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="curso-codigo">Código</label>
+            <input id="curso-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value)}
+              placeholder="MAT101" disabled={submitting} required />
+          </div>
+          <div className="field">
+            <label htmlFor="curso-creditos">Créditos</label>
+            <input id="curso-creditos" type="number" min="1" max="10" value={creditos}
+              onChange={(e) => setCreditos(e.target.value)} disabled={submitting} required />
+          </div>
+        </div>
+        {error && <p role="alert" className="error">{error}</p>}
+        <div className="form-actions">
+          <button type="button" className="btn" disabled={submitting} onClick={onClose}>Cancelar</button>
+          <button type="submit" className="btn primary" disabled={submitting}>
+            {submitting ? 'Creando…' : 'Crear curso'}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

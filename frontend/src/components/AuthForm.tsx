@@ -1,25 +1,35 @@
 import { useState } from 'react';
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
+import campus from '../assets/campus.webp';
+import { Brand } from './Brand';
 import { api, ApiError, saveSession } from '../services/api';
 import type { AuthResponse } from '../types/academic';
+import './AuthForm.css';
 
 type AuthMode = 'login' | 'registro';
 
 interface AuthFormProps {
+  expired: boolean;
   onAuthenticated: (auth: AuthResponse) => void;
 }
 
-export function AuthForm({ onAuthenticated }: AuthFormProps) {
+export function AuthForm({ onAuthenticated, expired }: AuthFormProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    expired ? 'Tu sesión venció. Vuelve a iniciar sesión para continuar.' : null
+  );
   const [submitting, setSubmitting] = useState(false);
+  const registering = mode === 'registro';
 
   const cambiarModo = (nuevoModo: AuthMode) => {
     if (submitting || nuevoModo === mode) return;
     setMode(nuevoModo);
+    setPassword('');
+    setConfirmPassword('');
     setError(null);
   };
 
@@ -69,124 +79,97 @@ export function AuthForm({ onAuthenticated }: AuthFormProps) {
   };
 
   return (
-    <div className="auth-screen">
-      <section className="auth-card" aria-label="Autenticación de AcademicTrack">
-        <header className="auth-header">
-          <h1>AcademicTrack</h1>
-          <p>Seguimiento académico de ciclos y cursos</p>
-        </header>
-
-        <div className="auth-tabs" role="tablist" aria-label="Modo de acceso">
-          <button
-            type="button"
-            role="tab"
-            id="tab-login"
-            aria-selected={mode === 'login'}
-            aria-controls="auth-panel"
-            className={`auth-tab ${mode === 'login' ? 'active' : ''}`}
-            onClick={() => cambiarModo('login')}
-            disabled={submitting}
-          >
-            Iniciar Sesión
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-registro"
-            aria-selected={mode === 'registro'}
-            aria-controls="auth-panel"
-            className={`auth-tab ${mode === 'registro' ? 'active' : ''}`}
-            onClick={() => cambiarModo('registro')}
-            disabled={submitting}
-          >
-            Registrarse
-          </button>
+    <main className="auth-screen">
+      <div className="auth-story">
+        <Brand />
+        <div className="story-copy">
+          <p className="story-title">Tu progreso,<br /><span>ciclo a ciclo</span></p>
+          <p>Organiza tus cursos, registra tus notas y consulta tu promedio ponderado en un solo lugar.</p>
         </div>
+        <img className="campus" src={campus} width="1774" height="887"
+          alt="Grabado de una biblioteca universitaria al pie de los Andes" />
+      </div>
 
-        <form
-          id="auth-panel"
-          className="auth-form"
-          role="tabpanel"
-          aria-labelledby={mode === 'login' ? 'tab-login' : 'tab-registro'}
-          onSubmit={handleSubmit}
-        >
-          {mode === 'registro' && (
-            <div className="form-group">
-              <label htmlFor="auth-nombre">Nombre completo</label>
-              <input
-                id="auth-nombre"
-                type="text"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                placeholder="Ej: Ana Torres"
-                autoComplete="name"
-                disabled={submitting}
-                required
-              />
+      <section className="auth-access" aria-labelledby="access-title">
+        <div className="access-content">
+          <header aria-live="polite">
+            <h1 id="access-title">{registering ? 'Registrarse' : 'Iniciar sesión'}</h1>
+            <p>{registering ? 'Crea una cuenta para organizar tus ciclos' : 'Accede a tus cursos y evaluaciones'}</p>
+          </header>
+
+          <form className="auth-form" onSubmit={handleSubmit}>
+            {registering && (
+              <div className="field">
+                <label htmlFor="auth-nombre">Nombre completo</label>
+                <div className="input-icon">
+                  <UserRound aria-hidden="true" />
+                  <input id="auth-nombre" name="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
+                    placeholder="Ana Torres" autoComplete="name" disabled={submitting} required />
+                </div>
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="auth-email">Correo electrónico</label>
+              <div className="input-icon">
+                <Mail aria-hidden="true" />
+                <input id="auth-email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nombre@correo.com" autoComplete="email" disabled={submitting} required />
+              </div>
             </div>
-          )}
+            <PasswordField key={mode} label="Contraseña" id="auth-password"
+              value={password} onChange={setPassword} disabled={submitting}
+              placeholder={registering ? 'Mínimo 6 caracteres' : 'Ingresa tu contraseña'} newPassword={registering} />
+            {registering && (
+              <PasswordField label="Confirmar contraseña" id="auth-password-confirm"
+                value={confirmPassword} onChange={setConfirmPassword} disabled={submitting}
+                placeholder="Repite tu contraseña" newPassword />
+            )}
+            {error && <p className="error" role="alert">{error}</p>}
+            <button type="submit" className="btn primary" disabled={submitting}>
+              {submitting ? 'Procesando…' : registering ? 'Crear cuenta' : 'Entrar'}
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </form>
 
-          <div className="form-group">
-            <label htmlFor="auth-email">Correo electrónico</label>
-            <input
-              id="auth-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@correo.com"
-              autoComplete="email"
-              disabled={submitting}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="auth-password">Contraseña</label>
-            <input
-              id="auth-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              disabled={submitting}
-              required
-            />
-          </div>
-
-          {mode === 'registro' && (
-            <div className="form-group">
-              <label htmlFor="auth-password-confirm">Confirmar contraseña</label>
-              <input
-                id="auth-password-confirm"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repite tu contraseña"
-                autoComplete="new-password"
-                disabled={submitting}
-                required
-              />
-            </div>
-          )}
-
-          {error && <div className="alert alert-error auth-alert" role="alert">{error}</div>}
-
-          <button type="submit" className="btn btn-primary auth-submit" disabled={submitting}>
-            {submitting
-              ? 'Procesando...'
-              : mode === 'login'
-                ? 'Entrar'
-                : 'Crear cuenta'}
-          </button>
-        </form>
-
-        <p className="auth-hint">
-          {mode === 'login'
-            ? '¿Aún no tienes cuenta? Regístrate para empezar a organizar tus ciclos.'
-            : 'Tus ciclos, cursos y evaluaciones quedan separados de los demás estudiantes.'}
-        </p>
+          <p className="access-switch">
+            {registering ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}{' '}
+            <button type="button" disabled={submitting} onClick={() => cambiarModo(registering ? 'login' : 'registro')}>
+              {registering ? 'Inicia sesión' : 'Regístrate'}
+            </button>
+          </p>
+        </div>
       </section>
+    </main>
+  );
+}
+
+interface PasswordFieldProps {
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  newPassword: boolean;
+  disabled: boolean;
+}
+
+function PasswordField({ id, label, placeholder, value, onChange, newPassword, disabled }: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+  const action = visible ? 'Ocultar' : 'Mostrar';
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="input-icon">
+        <LockKeyhole aria-hidden="true" />
+        <input id={id} name={id} type={visible ? 'text' : 'password'} value={value}
+          onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+          autoComplete={newPassword ? 'new-password' : 'current-password'} disabled={disabled} required />
+        <button type="button" className="icon-btn" disabled={disabled}
+          aria-label={`${action} ${id === 'auth-password' ? 'contraseña' : 'confirmación de contraseña'}`}
+          onClick={() => setVisible(!visible)}>
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </button>
+      </div>
     </div>
   );
 }

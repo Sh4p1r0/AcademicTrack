@@ -1,62 +1,185 @@
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/newsreader/standard.css';
+
 :root {
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-light: #dbeafe;
-  --success: #16a34a;
-  --success-hover: #15803d;
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
-  --warning: #d97706;
-  --text: #1f2937;
-  --text-muted: #6b7280;
-  --text-light: #9ca3af;
-  --bg: #f9fafb;
-  --bg-card: #ffffff;
-  --border: #e5e7eb;
-  --border-focus: #2563eb;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --radius: 8px;
-  --radius-sm: 6px;
-  --transition: 150ms ease;
+  color-scheme: light;
+  --base: #f5f6f9;
+  --panel: #fff;
+  --subtle: #f1f3f8;
+  --line: #dfe3eb;
+  --input: #8892a5;
+  --ink: #151e35;
+  --secondary: #47536b;
+  --muted: #626e83;
+  --accent: #274bcc;
+  --accent-hover: #1739b3;
+  --on-accent: #fff;
+  --selection: #edf1ff;
+  --positive: #16704c;
+  --warning: #975403;
+  --negative: #b12833;
+  --on-negative: #fff;
+  --error-bg: #fff1f1;
+  --control-radius: 8px;
+  --card-radius: 12px;
+  --serif: 'Newsreader Variable', Georgia, serif;
+  --speed: 150ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  font-family: 'DM Sans Variable', 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  color: var(--ink);
+  background: var(--base);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --primary: #3b82f6;
-    --primary-hover: #60a5fa;
-    --primary-light: #1e3a5f;
-    --success: #22c55e;
-    --success-hover: #4ade80;
-    --danger: #ef4444;
-    --danger-hover: #f87171;
-    --warning: #fbbf24;
-    --text: #f3f4f6;
-    --text-muted: #9ca3af;
-    --text-light: #6b7280;
-    --bg: #111827;
-    --bg-card: #1f2937;
-    --border: #374151;
-    --border-focus: #3b82f6;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+    color-scheme: dark;
+    --base: #10131b;
+    --panel: #191d28;
+    --subtle: #222837;
+    --line: #333a4a;
+    --input: #717d95;
+    --ink: #f2f4fa;
+    --secondary: #c7cede;
+    --muted: #a1acc3;
+    --accent: #9db6ff;
+    --accent-hover: #bed0ff;
+    --on-accent: #0d2058;
+    --selection: #222f53;
+    --positive: #7fd8ae;
+    --warning: #f1b961;
+    --negative: #ff989e;
+    --on-negative: #431219;
+    --error-bg: #391f29;
   }
 }
 
-* {
-  box-sizing: border-box;
+*, *::before, *::after { box-sizing: border-box; }
+
+body, h1, h2, h3, p, ul, dl, dd { margin: 0; }
+body { font-size: 15px; line-height: 1.5; }
+h1, h2, h3, strong, th { font-weight: 600; }
+h1, h2, h3 { line-height: 1.2; text-wrap: pretty; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+h1, h2, h3, p, th, td, button { overflow-wrap: anywhere; }
+button, input {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--speed);
+  transition-timing-function: var(--ease);
+}
+button {
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled, input:disabled { opacity: .6; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lucide { width: 18px; height: 18px; flex: none; }
+.lucide > * { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.btn .lucide > * { stroke-width: 2px; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -.04em;
+  line-height: 1;
+}
+.brand::before {
+  content: '';
+  width: 36px;
+  height: 36px;
+  background: var(--accent);
+  mask: url('./assets/academictrack.svg') center / contain no-repeat;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
+.btn, .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  color: var(--ink);
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.btn:has(svg:first-child) { padding-inline-start: 14px; }
+.icon-btn {
+  width: 40px;
+  padding: 0;
+  background: transparent;
+  color: var(--secondary);
+  border-color: transparent;
+}
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.danger { background: var(--negative); color: var(--on-negative); border-color: transparent; }
+.btn:active:enabled, .icon-btn:active:enabled { opacity: .8; }
+
+.field { display: grid; gap: 8px; min-width: 0; }
+.field label { font-size: 14px; line-height: 20px; font-weight: 500; }
+input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid var(--input);
+  border-radius: var(--control-radius);
+  padding-inline: 12px;
+  background: var(--panel);
+  font-size: 16px;
+}
+input::placeholder { color: var(--muted); opacity: 1; }
+input:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -2px; }
+.error {
+  background: var(--error-bg);
+  color: var(--negative);
+  border-inline-start: 2px solid;
+  border-radius: 4px;
+  padding: 12px;
+  font-size: 14px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-#root {
-  min-height: 100vh;
+@media (hover: hover) {
+  .btn:enabled:hover, .icon-btn:enabled:hover {
+    color: var(--ink);
+    background: var(--subtle);
+    border-color: var(--line);
+  }
+  .btn.primary:enabled:hover { color: var(--on-accent); background: var(--accent-hover); border-color: transparent; }
+  .btn.danger:enabled:hover { color: var(--on-negative); background: var(--negative); border-color: currentColor; }
+  input:enabled:hover:not(:focus) { border-color: var(--secondary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --speed: 0s; }
+}
+@media (forced-colors: active) {
+  .brand::before { forced-color-adjust: none; background: CanvasText; }
 }
