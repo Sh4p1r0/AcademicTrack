@@ -3,6 +3,7 @@ package com.academictrack.backend.service;
 import com.academictrack.backend.dto.CicloRequest;
 import com.academictrack.backend.dto.CicloResponse;
 import com.academictrack.backend.entity.Ciclo;
+import com.academictrack.backend.entity.Usuario;
 import com.academictrack.backend.exception.BusinessException;
 import com.academictrack.backend.exception.RecursoNoEncontradoException;
 import com.academictrack.backend.repository.CicloRepository;
@@ -20,15 +21,19 @@ public class CicloService {
 
     private final CicloRepository cicloRepository;
     private final CursoService cursoService;
+    private final UsuarioService usuarioService;
 
     @Transactional
     public CicloResponse crearCiclo(CicloRequest request) {
-        if (cicloRepository.existsByNombre(request.nombre())) {
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+
+        if (cicloRepository.existsByNombreAndUsuarioId(request.nombre(), usuario.getId())) {
             throw new BusinessException("Ya existe un ciclo con el nombre: " + request.nombre());
         }
 
         Ciclo ciclo = new Ciclo();
         ciclo.setNombre(request.nombre());
+        ciclo.setUsuario(usuario);
         // activo defaults to false
 
         Ciclo saved = cicloRepository.save(ciclo);
@@ -37,14 +42,16 @@ public class CicloService {
 
     @Transactional(readOnly = true)
     public List<CicloResponse> obtenerTodos() {
-        return cicloRepository.findAll().stream()
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        return cicloRepository.findByUsuarioId(usuario.getId()).stream()
             .map(this::toResponse)
             .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public CicloResponse obtenerPorId(Long id) {
-        Ciclo ciclo = cicloRepository.findById(id)
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Ciclo ciclo = cicloRepository.findByIdAndUsuarioId(id, usuario.getId())
             .orElseThrow(() -> new RecursoNoEncontradoException("Ciclo no encontrado con id: " + id));
         return toResponse(ciclo);
     }

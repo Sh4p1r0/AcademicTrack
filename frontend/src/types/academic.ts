@@ -41,6 +41,29 @@ export interface NotaUpdateRequest {
   nota: number;
 }
 
+export interface RegisterRequest {
+  nombre: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  nombre: string;
+  email: string;
+}
+
+export interface Session {
+  token: string;
+  nombre: string;
+  email: string;
+}
+
 export type EstadoCurso = 'APROBADO' | 'EN_RIESGO' | 'DESAPROBADO';
 
 export interface ApiErrorResponse {

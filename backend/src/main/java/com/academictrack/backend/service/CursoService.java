@@ -8,8 +8,10 @@ import com.academictrack.backend.dto.NotaUpdateRequest;
 import com.academictrack.backend.entity.Ciclo;
 import com.academictrack.backend.entity.Curso;
 import com.academictrack.backend.entity.Evaluacion;
+import com.academictrack.backend.entity.Usuario;
 import com.academictrack.backend.exception.BusinessException;
 import com.academictrack.backend.exception.RecursoNoEncontradoException;
+import com.academictrack.backend.repository.CicloRepository;
 import com.academictrack.backend.repository.CursoRepository;
 import com.academictrack.backend.repository.EvaluacionRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +28,15 @@ public class CursoService {
 
     private final CursoRepository cursoRepository;
     private final EvaluacionRepository evaluacionRepository;
+    private final CicloRepository cicloRepository;
+    private final UsuarioService usuarioService;
 
     @Transactional
     public CursoResponse crearCurso(Long cicloId, CursoRequest request) {
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Ciclo ciclo = cicloRepository.findByIdAndUsuarioId(cicloId, usuario.getId())
+            .orElseThrow(() -> new RecursoNoEncontradoException("Ciclo no encontrado con id: " + cicloId));
+
         if (cursoRepository.existsByCicloIdAndCodigo(cicloId, request.codigo())) {
             throw new BusinessException("Ya existe un curso con código " + request.codigo() + " en este ciclo");
         }
@@ -37,8 +45,7 @@ public class CursoService {
         curso.setCodigo(request.codigo());
         curso.setNombre(request.nombre());
         curso.setCreditos(request.creditos());
-        curso.setCiclo(new Ciclo());
-        curso.getCiclo().setId(cicloId);
+        curso.setCiclo(ciclo);
 
         Curso saved = cursoRepository.save(curso);
         return toResponse(saved);
@@ -46,6 +53,9 @@ public class CursoService {
 
     @Transactional(readOnly = true)
     public List<CursoResponse> obtenerCursosPorCiclo(Long cicloId) {
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        validarCicloDelUsuario(cicloId, usuario.getId());
+
         return cursoRepository.findByCicloId(cicloId).stream()
             .map(this::toResponse)
             .collect(Collectors.toList());
@@ -53,11 +63,13 @@ public class CursoService {
 
     @Transactional
     public EvaluacionResponse agregarEvaluacion(Long cursoId, EvaluacionRequest request) {
-        Curso curso = cursoRepository.findById(cursoId)
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Curso curso = cursoRepository.findByIdAndCicloUsuarioId(cursoId, usuario.getId())
             .orElseThrow(() -> new RecursoNoEncontradoException("Curso no encontrado con id: " + cursoId));
 
         // Validar que la suma de pesos no exceda 100%
-        BigDecimal sumaPesosActual = evaluacionRepository.sumPesoPorcentajeByCursoId(cursoId);
+        BigDecimal sumaPesosActual = evaluacionRepository
+            .sumPesoPorcentajeByCursoIdAndUsuarioId(cursoId, usuario.getId());
         if (sumaPesosActual == null) {
             sumaPesosActual = BigDecimal.ZERO;
         }
@@ -78,7 +90,9 @@ public class CursoService {
 
     @Transactional
     public EvaluacionResponse actualizarNota(Long evaluacionId, NotaUpdateRequest request) {
-        Evaluacion evaluacion = evaluacionRepository.findById(evaluacionId)
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Evaluacion evaluacion = evaluacionRepository
+            .findByIdAndCursoCicloUsuarioId(evaluacionId, usuario.getId())
             .orElseThrow(() -> new RecursoNoEncontradoException("Evaluación no encontrada con id: " + evaluacionId));
 
         evaluacion.setNota(request.nota());
@@ -88,28 +102,38 @@ public class CursoService {
 
     @Transactional
     public void eliminarEvaluacion(Long evaluacionId) {
-        if (!evaluacionRepository.existsById(evaluacionId)) {
-            throw new RecursoNoEncontradoException("Evaluación no encontrada con id: " + evaluacionId);
-        }
-        evaluacionRepository.deleteById(evaluacionId);
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Evaluacion evaluacion = evaluacionRepository
+            .findByIdAndCursoCicloUsuarioId(evaluacionId, usuario.getId())
+            .orElseThrow(() -> new RecursoNoEncontradoException("Evaluación no encontrada con id: " + evaluacionId));
+
+        evaluacionRepository.delete(evaluacion);
     }
 
     @Transactional(readOnly = true)
     public CursoResponse obtenerCursoConPromedio(Long cursoId) {
-        Curso curso = cursoRepository.findById(cursoId)
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        Curso curso = cursoRepository.findByIdAndCicloUsuarioId(cursoId, usuario.getId())
             .orElseThrow(() -> new RecursoNoEncontradoException("Curso no encontrado con id: " + cursoId));
         return toResponse(curso);
     }
 
     @Transactional(readOnly = true)
     public List<EvaluacionResponse> obtenerEvaluacionesPorCurso(Long cursoId) {
-        if (!cursoRepository.existsById(cursoId)) {
-            throw new RecursoNoEncontradoException("Curso no encontrado con id: " + cursoId);
-        }
+        Usuario usuario = usuarioService.obtenerUsuarioActual();
+        cursoRepository.findByIdAndCicloUsuarioId(cursoId, usuario.getId())
+            .orElseThrow(() -> new RecursoNoEncontradoException("Curso no encontrado con id: " + cursoId));
+
         List<Evaluacion> evaluaciones = evaluacionRepository.findByCursoId(cursoId);
         return evaluaciones.stream()
             .map(this::toEvaluacionResponse)
             .collect(Collectors.toList());
+    }
+
+    private void validarCicloDelUsuario(Long cicloId, Long usuarioId) {
+        if (cicloRepository.findByIdAndUsuarioId(cicloId, usuarioId).isEmpty()) {
+            throw new RecursoNoEncontradoException("Ciclo no encontrado con id: " + cicloId);
+        }
     }
 
     private CursoResponse toResponse(Curso curso) {
