@@ -10,12 +10,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/cursos/{cursoId}/evaluaciones")
 @RequiredArgsConstructor
 public class EvaluacionController {
 
     private final CursoService cursoService;
+
+    @GetMapping
+    public ResponseEntity<List<EvaluacionResponse>> obtenerEvaluaciones(@PathVariable Long cursoId) {
+        List<EvaluacionResponse> evaluaciones = cursoService.obtenerEvaluacionesPorCurso(cursoId);
+        return ResponseEntity.ok(evaluaciones);
+    }
 
     @PostMapping
     public ResponseEntity<EvaluacionResponse> crearEvaluacion(@PathVariable Long cursoId, @Valid @RequestBody EvaluacionRequest request) {

@@ -101,6 +101,17 @@ public class CursoService {
         return toResponse(curso);
     }
 
+    @Transactional(readOnly = true)
+    public List<EvaluacionResponse> obtenerEvaluacionesPorCurso(Long cursoId) {
+        if (!cursoRepository.existsById(cursoId)) {
+            throw new RecursoNoEncontradoException("Curso no encontrado con id: " + cursoId);
+        }
+        List<Evaluacion> evaluaciones = evaluacionRepository.findByCursoId(cursoId);
+        return evaluaciones.stream()
+            .map(this::toEvaluacionResponse)
+            .collect(Collectors.toList());
+    }
+
     private CursoResponse toResponse(Curso curso) {
         List<Evaluacion> evaluaciones = evaluacionRepository.findByCursoId(curso.getId());
 
