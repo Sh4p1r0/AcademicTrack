@@ -1,0 +1,146 @@
+package com.academictrack.backend.service;
+
+import com.academictrack.backend.dto.CicloRequest;
+import com.academictrack.backend.dto.CicloResponse;
+import com.academictrack.backend.dto.CursoResponse;
+import com.academictrack.backend.entity.Ciclo;
+import com.academictrack.backend.exception.BusinessException;
+import com.academictrack.backend.exception.RecursoNoEncontradoException;
+import com.academictrack.backend.repository.CicloRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CicloServiceTest {
+
+    @Mock
+    private CicloRepository cicloRepository;
+
+    @Mock
+    private CursoService cursoService;
+
+    @InjectMocks
+    private CicloService cicloService;
+
+    private Ciclo ciclo;
+
+    @BeforeEach
+    void setUp() {
+        ciclo = new Ciclo();
+        ciclo.setId(1L);
+        ciclo.setNombre("2026-I");
+        ciclo.setActivo(true);
+    }
+
+    @Test
+    void crearCiclo_deberiaCrearExitosamente() {
+        when(cicloRepository.existsByNombre("2026-I")).thenReturn(false);
+        when(cicloRepository.save(any(Ciclo.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CicloRequest request = new CicloRequest("2026-I");
+        CicloResponse response = cicloService.crearCiclo(request);
+
+        assertNotNull(response);
+        assertEquals("2026-I", response.nombre());
+        assertFalse(response.activo());
+        assertEquals(new BigDecimal("0.00"), response.promedioPonderado());
+    }
+
+    @Test
+    void crearCiclo_nombreDuplicado_deberiaLanzarExcepcion() {
+        when(cicloRepository.existsByNombre("2026-I")).thenReturn(true);
+
+        CicloRequest request = new CicloRequest("2026-I");
+
+        assertThrows(BusinessException.class, () -> {
+            cicloService.crearCiclo(request);
+        });
+    }
+
+    @Test
+    void obtenerTodos_deberiaRetornarLista() {
+        Ciclo ciclo2 = new Ciclo();
+        ciclo2.setId(2L);
+        ciclo2.setNombre("2026-II");
+        ciclo2.setActivo(true);
+
+        when(cicloRepository.findAll()).thenReturn(Arrays.asList(ciclo, ciclo2));
+        when(cursoService.obtenerCursosPorCiclo(anyLong())).thenReturn(Collections.emptyList());
+
+        List<CicloResponse> response = cicloService.obtenerTodos();
+
+        assertEquals(2, response.size());
+        assertEquals("2026-I", response.get(0).nombre());
+        assertEquals("2026-II", response.get(1).nombre());
+    }
+
+    @Test
+    void obtenerPorId_deberiaRetornarCiclo() {
+        when(cicloRepository.findById(1L)).thenReturn(Optional.of(ciclo));
+        when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Collections.emptyList());
+
+        CicloResponse response = cicloService.obtenerPorId(1L);
+
+        assertNotNull(response);
+        assertEquals("2026-I", response.nombre());
+        assertEquals(new BigDecimal("0.00"), response.promedioPonderado());
+    }
+
+    @Test
+    void obtenerPorId_noExiste_deberiaLanzarExcepcion() {
+        when(cicloRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class, () -> {
+            cicloService.obtenerPorId(1L);
+        });
+    }
+
+    @Test
+    void calcularPromedioPonderado_cicloVacio_deberiaRetornarCero() {
+        when(cicloRepository.findById(1L)).thenReturn(Optional.of(ciclo));
+        when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Collections.emptyList());
+
+        CicloResponse response = cicloService.obtenerPorId(1L);
+
+        assertEquals(new BigDecimal("0.00"), response.promedioPonderado());
+    }
+
+    @Test
+    void calcularPromedioPonderado_conCursos_deberiaCalcularCorrectamente() {
+        CursoResponse curso1 = new CursoResponse(1L, "MAT101", "Matemáticas", 4, new BigDecimal("15.00"), new BigDecimal("100.00"), "APROBADO");
+        CursoResponse curso2 = new CursoResponse(2L, "FIS101", "Física", 3, new BigDecimal("12.00"), new BigDecimal("100.00"), "APROBADO");
+
+        when(cicloRepository.findById(1L)).thenReturn(Optional.of(ciclo));
+        when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Arrays.asList(curso1, curso2));
+
+        CicloResponse response = cicloService.obtenerPorId(1L);
+
+        // (15.0 * 4 + 12.0 * 3) / (4 + 3) = (60 + 36) / 7 = 96/7 = 13.714... = 13.71
+        assertEquals(new BigDecimal("13.71"), response.promedioPonderado());
+    }
+
+    @Test
+    void calcularPromedioPonderado_unSoloCurso_deberiaRetornarPromedioDelCurso() {
+        CursoResponse curso1 = new CursoResponse(1L, "MAT101", "Matemáticas", 4, new BigDecimal("16.50"), new BigDecimal("100.00"), "APROBADO");
+
+        when(cicloRepository.findById(1L)).thenReturn(Optional.of(ciclo));
+        when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Collections.singletonList(curso1));
+
+        CicloResponse response = cicloService.obtenerPorId(1L);
+
+        assertEquals(new BigDecimal("16.50"), response.promedioPonderado());
+    }
+}

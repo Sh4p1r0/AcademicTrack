@@ -1,0 +1,333 @@
+package com.academictrack.backend.integration;
+
+import com.academictrack.backend.dto.CicloRequest;
+import com.academictrack.backend.dto.CursoRequest;
+import com.academictrack.backend.dto.EvaluacionRequest;
+import com.academictrack.backend.dto.NotaUpdateRequest;
+import com.academictrack.backend.entity.Ciclo;
+import com.academictrack.backend.entity.Curso;
+import com.academictrack.backend.entity.Evaluacion;
+import com.academictrack.backend.repository.CicloRepository;
+import com.academictrack.backend.repository.CursoRepository;
+import com.academictrack.backend.repository.EvaluacionRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+import java.math.BigDecimal;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@Transactional
+class ApiIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    private ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired
+    private CicloRepository cicloRepository;
+
+    @Autowired
+    private CursoRepository cursoRepository;
+
+    @Autowired
+    private EvaluacionRepository evaluacionRepository;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        evaluacionRepository.deleteAll();
+        cursoRepository.deleteAll();
+        cicloRepository.deleteAll();
+    }
+
+    @Test
+    void flujoCompleto_crearCicloCursoEvaluacionesActualizarNota_consultarPromedio() throws Exception {
+        // 1. Crear ciclo
+        CicloRequest cicloRequest = new CicloRequest("2026-I");
+        String cicloResponse = mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cicloRequest)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").exists())
+            .andExpect(jsonPath("$.nombre").value("2026-I"))
+            .andExpect(jsonPath("$.activo").value(false))
+            .andReturn().getResponse().getContentAsString();
+
+        Long cicloId = objectMapper.readTree(cicloResponse).get("id").asLong();
+
+        // 2. Crear curso en el ciclo
+        CursoRequest cursoRequest = new CursoRequest("CS101", "Programación I", 4);
+        String cursoResponse = mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cursoRequest)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").exists())
+            .andExpect(jsonPath("$.codigo").value("CS101"))
+            .andExpect(jsonPath("$.nombre").value("Programación I"))
+            .andExpect(jsonPath("$.creditos").value(4))
+            .andExpect(jsonPath("$.estado").value("EN_RIESGO"))
+            .andReturn().getResponse().getContentAsString();
+
+        Long cursoId = objectMapper.readTree(cursoResponse).get("id").asLong();
+
+        // 3. Crear evaluaciones
+        EvaluacionRequest eval1 = new EvaluacionRequest("Parcial 1", new BigDecimal("30"));
+        String respuesta1 = mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eval1)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.nombre").value("Parcial 1"))
+            .andExpect(jsonPath("$.pesoPorcentaje").value(30))
+            .andReturn().getResponse().getContentAsString();
+        long evaluacionId1 = objectMapper.readTree(respuesta1).get("id").asLong();
+
+        EvaluacionRequest eval2 = new EvaluacionRequest("Parcial 2", new BigDecimal("30"));
+        String respuesta2 = mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eval2)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.nombre").value("Parcial 2"))
+            .andExpect(jsonPath("$.pesoPorcentaje").value(30))
+            .andReturn().getResponse().getContentAsString();
+        long evaluacionId2 = objectMapper.readTree(respuesta2).get("id").asLong();
+
+        EvaluacionRequest eval3 = new EvaluacionRequest("Final", new BigDecimal("40"));
+        String respuesta3 = mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eval3)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.nombre").value("Final"))
+            .andExpect(jsonPath("$.pesoPorcentaje").value(40))
+            .andReturn().getResponse().getContentAsString();
+        long evaluacionId3 = objectMapper.readTree(respuesta3).get("id").asLong();
+
+        // 4. Verificar la suma de pesos guardada para el curso
+        org.junit.jupiter.api.Assertions.assertEquals(0,
+            evaluacionRepository.sumPesoPorcentajeByCursoId(cursoId).compareTo(new BigDecimal("100")));
+
+        // 5. Actualizar nota del primer parcial
+        NotaUpdateRequest nota1 = new NotaUpdateRequest(new BigDecimal("15.5"));
+        mockMvc.perform(put("/api/v1/evaluaciones/{id}/nota", evaluacionId1)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(nota1)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.nota").value(15.5));
+
+        // 6. Actualizar nota del segundo parcial
+        NotaUpdateRequest nota2 = new NotaUpdateRequest(new BigDecimal("17.0"));
+        mockMvc.perform(put("/api/v1/evaluaciones/{id}/nota", evaluacionId2)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(nota2)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.nota").value(17.0));
+
+        // 7. Actualizar nota del final
+        NotaUpdateRequest nota3 = new NotaUpdateRequest(new BigDecimal("18.5"));
+        mockMvc.perform(put("/api/v1/evaluaciones/{id}/nota", evaluacionId3)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(nota3)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.nota").value(18.5));
+
+        // 8. Consultar promedio ponderado del curso
+        mockMvc.perform(get("/api/v1/ciclos/" + cicloId + "/cursos/" + cursoId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.promedioActual").value(17.15))
+            .andExpect(jsonPath("$.porcentajeEvaluado").value(100.0))
+            .andExpect(jsonPath("$.estado").value("APROBADO"));
+
+        // 9. Consultar promedio ponderado del ciclo
+        mockMvc.perform(get("/api/v1/ciclos/" + cicloId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.promedioPonderado").value(17.15));
+    }
+
+    @Test
+    void crearCiclo_validaNombreObligatorio() throws Exception {
+        CicloRequest request = new CicloRequest("");
+        mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de validación"));
+    }
+
+    @Test
+    void crearCurso_validaCreditosPositivos() throws Exception {
+        CicloRequest cicloRequest = new CicloRequest("2026-I");
+        String cicloResponse = mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cicloRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cicloId = objectMapper.readTree(cicloResponse).get("id").asLong();
+
+        CursoRequest request = new CursoRequest("CS101", "Test", 0);
+        mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de validación"));
+    }
+
+    @Test
+    void crearCurso_validaCodigoUnicoPorCiclo() throws Exception {
+        CicloRequest cicloRequest = new CicloRequest("2026-I");
+        String cicloResponse = mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cicloRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cicloId = objectMapper.readTree(cicloResponse).get("id").asLong();
+
+        CursoRequest request = new CursoRequest("CS101", "Test", 4);
+        mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isCreated());
+
+        CursoRequest request2 = new CursoRequest("CS101", "Test 2", 3);
+        mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request2)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de negocio"));
+    }
+
+    @Test
+    void crearEvaluacion_rechazaPesoAusenteONulo() throws Exception {
+        for (String body : new String[]{"{\"nombre\":\"PC1\"}", "{\"nombre\":\"PC1\",\"pesoPorcentaje\":null}"}) {
+            mockMvc.perform(post("/api/v1/cursos/1/evaluaciones")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detallesMap.pesoPorcentaje").exists());
+        }
+    }
+
+    @Test
+    void crearEvaluacion_validaRangoDePeso() throws Exception {
+        CicloRequest cicloRequest = new CicloRequest("2026-I");
+        String cicloResponse = mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cicloRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cicloId = objectMapper.readTree(cicloResponse).get("id").asLong();
+
+        CursoRequest cursoRequest = new CursoRequest("CS101", "Test", 4);
+        String cursoResponse = mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cursoRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cursoId = objectMapper.readTree(cursoResponse).get("id").asLong();
+
+        EvaluacionRequest request = new EvaluacionRequest("Test", new BigDecimal("0"));
+        mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de validación"));
+
+        EvaluacionRequest request2 = new EvaluacionRequest("Test", new BigDecimal("101"));
+        mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request2)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de validación"));
+    }
+
+    @Test
+    void actualizarNota_validaNotaEntre0y20() throws Exception {
+        CicloRequest cicloRequest = new CicloRequest("2026-I");
+        String cicloResponse = mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cicloRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cicloId = objectMapper.readTree(cicloResponse).get("id").asLong();
+
+        CursoRequest cursoRequest = new CursoRequest("CS101", "Test", 4);
+        String cursoResponse = mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cursoRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cursoId = objectMapper.readTree(cursoResponse).get("id").asLong();
+
+        EvaluacionRequest eval = new EvaluacionRequest("Parcial", new BigDecimal("100"));
+        String evalResponse = mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eval)))
+            .andReturn().getResponse().getContentAsString();
+        Long evalId = objectMapper.readTree(evalResponse).get("id").asLong();
+
+        // Test nota < 0
+        mockMvc.perform(put("/api/v1/evaluaciones/" + evalId + "/nota")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new NotaUpdateRequest(new BigDecimal("-1")))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de validación"));
+
+        // Test nota > 20
+        mockMvc.perform(put("/api/v1/evaluaciones/" + evalId + "/nota")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new NotaUpdateRequest(new BigDecimal("21")))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de validación"));
+    }
+
+    @Test
+    void actualizarNota_validaSumaPesosNoSupera100() throws Exception {
+        CicloRequest cicloRequest = new CicloRequest("2026-I");
+        String cicloResponse = mockMvc.perform(post("/api/v1/ciclos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cicloRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cicloId = objectMapper.readTree(cicloResponse).get("id").asLong();
+
+        CursoRequest cursoRequest = new CursoRequest("CS101", "Test", 4);
+        String cursoResponse = mockMvc.perform(post("/api/v1/ciclos/" + cicloId + "/cursos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(cursoRequest)))
+            .andReturn().getResponse().getContentAsString();
+        Long cursoId = objectMapper.readTree(cursoResponse).get("id").asLong();
+
+        EvaluacionRequest eval1 = new EvaluacionRequest("Parcial 1", new BigDecimal("60"));
+        mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eval1)))
+            .andExpect(status().isCreated());
+
+        EvaluacionRequest eval2 = new EvaluacionRequest("Parcial 2", new BigDecimal("60"));
+        mockMvc.perform(post("/api/v1/cursos/" + cursoId + "/evaluaciones")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eval2)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Error de negocio"));
+    }
+
+    @Test
+    void consultarCursoNoExistente_retorna404() throws Exception {
+        mockMvc.perform(get("/api/v1/ciclos/1/cursos/999"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.error").value("Recurso no encontrado"));
+    }
+
+    @Test
+    void consultarEvaluacionNoExistente_retorna404() throws Exception {
+        mockMvc.perform(put("/api/v1/evaluaciones/{id}/nota", 999)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new NotaUpdateRequest(new BigDecimal("10")))))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.mensaje").value("Evaluación no encontrada con id: 999"))
+            .andExpect(jsonPath("$.error").value("Recurso no encontrado"));
+    }
+}
