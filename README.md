@@ -1,8 +1,24 @@
-# AcademicTrack 2.0
+# AcademicTrack 3.0
 
 AcademicTrack permite a estudiantes universitarios registrar sus notas y ver cuánto aporta cada evaluación al promedio del curso. El panel reúne los cursos de un ciclo, sus créditos y el promedio ponderado en una sola vista.
 
 ![Vista de inicio de sesión](docs/login.png)
+
+## Novedades de la versión 3.0
+
+- **Motor de paletas editoriales con contraste automático WCAG AA.** Desde el selector de **Apariencia** en la cabecera (`ThemePicker.tsx`), puedes elegir entre cuatro paletas editoriales (`Editorial Tinta`, `Bosque Académico`, `Cobalto Nocturno` y `Terracota Cálido`) o definir un color de acento personalizado. El motor (`theme.ts` y `ThemeContext.tsx`) ajusta automáticamente el color elegido hacia blanco en modo oscuro o negro en modo claro hasta garantizar una relación de contraste mínima de `4.5:1` sobre todas las superficies, calculando también `--on-primary` para mantener legible el texto sobre el acento y guardando la configuración en `localStorage`.
+
+![Paletas editoriales v3.0](docs/screenshots/v3-paletas.png)
+
+- **Modo claro y modo oscuro.** El sistema adopta inicialmente la preferencia del navegador (`prefers-color-scheme`) y permite alternar entre claro y oscuro desde el popover de **Apariencia** o restablecer la configuración predeterminada con **Restaurar**.
+
+![Modo claro con contraste WCAG v3.0](docs/screenshots/v3-modo-claro.png)
+
+- **Simulador y edición con sliders tipo volumen (`GradeControl`).** Tanto el simulador *¿Qué pasa si saco…?* como el editor inline de notas utilizan `GradeControl.tsx`: un control deslizante sincronizado con entrada numérica decimal, relleno dinámico (`--value`), marca de nota mínima aprobatoria (`--mark`) y estados visuales (`neutral`, `pass`, `fail`).
+
+![Simulador y controles deslizantes v3.0](docs/screenshots/v3-simulador-sliders.png)
+
+- **Auto-scroll y atajos de teclado.** Al abrir formularios, diálogos o el selector de apariencia, `useRevealOnOpen` desplaza suavemente el elemento a la vista (`scrollIntoView`). Los formularios (`formKeys.ts`) soportan envío rápido con `Enter` y cancelación con `Escape` sin perder el foco.
 
 ## Funciones principales
 
@@ -71,7 +87,7 @@ Si trabajas con Spring Boot 3 y Spring Security 6 en otros proyectos, importa [`
 | [`backend/`](backend/) | Controladores, servicios, persistencia, seguridad y pruebas de la API |
 | [`frontend/`](frontend/) | Componentes React, cliente HTTP, tipos de TypeScript y estilos |
 | [`frontend/AUDITORIA_UI.md`](frontend/AUDITORIA_UI.md) | Decisiones de diseño y comprobaciones de la interfaz |
-| [`docs/`](docs/) | Capturas de escritorio a 1440 × 900 con datos ficticios |
+| [`docs/`](docs/) | Capturas de escritorio (1280 × 800 y 1440 × 900) con datos ficticios |
 
 ## Ejecución local
 
