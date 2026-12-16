@@ -219,8 +219,8 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       bgSurface: '#fffdfa',
       textPrimary: '#2a1c15',
       textSecondary: '#5e4a3f',
-      primary: '#b04f27',
-      primaryHover: '#903d1c',
+      primary: '#a94922',
+      primaryHover: '#893918',
       success: '#2c6e47',
       warning: '#8a5603',
       danger: '#a92f34',
@@ -293,26 +293,48 @@ function luminance(hex: string): number {
   return 0.2126 * linearChannel(rgb[0]) + 0.7152 * linearChannel(rgb[1]) + 0.0722 * linearChannel(rgb[2]);
 }
 
-function contrastRatio(a: string, b: string): number {
+export function contrastRatio(a: string, b: string): number {
   const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function readableOn(background: string): string {
+export const MIN_ACCENT_CONTRAST = 4.5;
+
+export function readableOn(background: string): string {
   const light = '#ffffff';
-  const dark = '#10131b';
+  const dark = '#000000';
   return contrastRatio(background, light) >= contrastRatio(background, dark) ? light : dark;
 }
 
-function withCustomPrimary(palette: ThemePalette, primary: string, mode: ThemeMode): ThemePalette {
+// Ajusta el acento hacia blanco (modo oscuro) o negro (modo claro) hasta que sea
+// legible como texto/icono sobre superficies, fondos suaves y seleccionados.
+function deriveAccent(primary: string, palette: ThemePalette, mode: ThemeMode) {
   const isDark = mode === 'dark';
+  const direction = isDark ? '#ffffff' : '#000000';
+  const selectionMix = isDark ? 0.85 : 0.9;
+  let adjusted = primary;
+
+  for (let step = 0; step <= 100; step += 1) {
+    const candidate = step === 0 ? primary : mixHex(primary, direction, step / 100);
+    const selection = mixHex(candidate, palette.bgSurface, selectionMix);
+    const backgrounds = [palette.bgSurface, palette.bgCanvas, palette.subtle, palette.authStory, selection];
+    adjusted = candidate;
+    if (backgrounds.every((background) => contrastRatio(candidate, background) >= MIN_ACCENT_CONTRAST)) break;
+  }
+
+  return {
+    primary: adjusted,
+    primaryHover: mixHex(adjusted, direction, isDark ? 0.2 : 0.16),
+    selection: mixHex(adjusted, palette.bgSurface, selectionMix),
+    weightPending: mixHex(adjusted, palette.bgSurface, isDark ? 0.5 : 0.55),
+    onPrimary: readableOn(adjusted),
+  };
+}
+
+function withCustomPrimary(palette: ThemePalette, primary: string, mode: ThemeMode): ThemePalette {
   return {
     ...palette,
-    primary,
-    primaryHover: mixHex(primary, isDark ? '#ffffff' : '#000000', isDark ? 0.2 : 0.16),
-    selection: mixHex(primary, palette.bgSurface, isDark ? 0.75 : 0.87),
-    weightPending: mixHex(primary, palette.bgSurface, isDark ? 0.5 : 0.55),
-    onPrimary: readableOn(primary),
+    ...deriveAccent(primary, palette, mode),
   };
 }
 

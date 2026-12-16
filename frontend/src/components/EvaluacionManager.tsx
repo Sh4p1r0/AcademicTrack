@@ -6,6 +6,7 @@ import type { CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
 import { MetaCurso } from './MetaCurso';
 import { Dialog } from './Dialog';
+import { GradeControl, type GradeControlState } from './GradeControl';
 import { ListFeedback } from './ListFeedback';
 import './EvaluacionManager.css';
 
@@ -28,6 +29,7 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [gradeValue, setGradeValue] = useState('');
 
   // Trabajar en centésimas evita que el redondeo deje peso disponible al llegar al 100%.
   let assigned = 0;
@@ -170,15 +172,34 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
               <tbody>
                 {evaluaciones.map((item) => {
                   if ((editing || deleting) && action.id === item.id) {
+                    const draftNumber = Number(gradeValue);
+                    const draftValid = gradeValue.trim() !== '' && Number.isFinite(draftNumber)
+                      && draftNumber >= perfil.escalaMin && draftNumber <= perfil.escalaMax;
+                    const draftState: GradeControlState = draftValid
+                      ? (draftNumber >= perfil.notaObjetivoEfectiva ? 'pass' : 'fail')
+                      : 'neutral';
                     return (
                       <tr key={item.id}>
                         <td colSpan={4}>
                           <form className="entry-form row-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
                             {editing ? (
                               <div className="field">
-                                <label htmlFor="nota">Nota de {item.nombre} ({perfil.escalaMin} a {perfil.escalaMax})</label>
-                                <input id="nota" type="number" name="nota" inputMode="decimal" autoFocus
-                                  min={perfil.escalaMin} max={perfil.escalaMax} step="0.01" defaultValue={item.nota ?? ''} disabled={busy} required />
+                                <label htmlFor="nota">Nota de {item.nombre} ({perfil.escalaMin} a {perfil.escalaMax}) · mín. {perfil.notaMinimaAprobatoria}</label>
+                                <GradeControl
+                                  id="nota"
+                                  name="nota"
+                                  value={gradeValue}
+                                  onChange={setGradeValue}
+                                  min={perfil.escalaMin}
+                                  max={perfil.escalaMax}
+                                  mark={perfil.notaMinimaAprobatoria}
+                                  markLabel={`Nota mínima aprobatoria: ${perfil.notaMinimaAprobatoria}`}
+                                  state={draftState}
+                                  ariaLabel={`Nota de ${item.nombre} con control deslizante`}
+                                  disabled={busy}
+                                  required
+                                  autoFocus
+                                />
                               </div>
                             ) : (
                               <p>¿Eliminar <strong>{item.nombre}</strong> y su nota?</p>
@@ -199,7 +220,10 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
                       <td>
                         <button className={`grade ${result}`} type="button" disabled={busy || !!action}
                           aria-label={`Editar nota de ${item.nombre}, ${grade}`} title="Editar nota"
-                          onClick={() => changeAction({ type: 'grade', id: item.id })}>
+                          onClick={() => {
+                            setGradeValue(item.nota == null ? String(perfil.notaMinimaAprobatoria) : String(item.nota));
+                            changeAction({ type: 'grade', id: item.id });
+                          }}>
                           {grade}<Pencil aria-hidden="true" />
                         </button>
                       </td>

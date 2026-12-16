@@ -139,29 +139,33 @@
 .goal p strong { color: var(--ink); }
 .simulation {
   display: grid;
-  grid-template-columns: auto 92px 1fr;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 14px;
 }
-.simulation label { font-weight: 500; }
-.simulation input { height: 40px; }
+.simulation-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.simulation-heading label { font-weight: 500; }
+.simulation-scale { color: var(--muted); font-size: 12px; }
 .simulation output {
   display: flex;
   gap: 4px 16px;
   align-items: baseline;
   flex-wrap: wrap;
-  grid-column: 1 / -1;
   color: var(--secondary);
   font-size: 13px;
+  transition: color var(--speed) var(--ease);
 }
 .simulation strong { font-size: 15px; color: var(--ink); }
 .simulation .pass, .simulation .fail { font-size: 13px; margin-left: auto; }
 .simulation .pass { color: var(--positive); }
 .simulation .fail { color: var(--negative); }
 @container (max-width: 400px) {
-  .simulation { grid-template-columns: 1fr 84px; gap: 8px; }
   .simulation output { display: grid; gap: 4px; }
   .simulation output span { display: flex; justify-content: space-between; flex-wrap: wrap; }
   .simulation output > strong { margin: 0; }
+  .simulation .pass, .simulation .fail { margin-left: 0; }
 }

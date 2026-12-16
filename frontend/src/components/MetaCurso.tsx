@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CursoResponse, Perfil } from '../types/academic';
 import { simular } from '../simular';
+import { GradeControl, type GradeControlState } from './GradeControl';
 
 interface MetaProps {
   curso: CursoResponse;
@@ -31,6 +32,7 @@ export function MetaCurso({ curso, perfil }: MetaProps) {
   const valor = Number(nota);
   const valida = nota !== '' && valor >= escalaMin && valor <= escalaMax && Number(valor.toFixed(2)) === valor;
   const resultado = valida ? simular(curso, perfil, valor) : null;
+  const estado: GradeControlState = resultado ? (resultado.aprueba ? 'pass' : 'fail') : 'neutral';
 
   return (
     <section className="goal" aria-labelledby="goal-title">
@@ -38,13 +40,26 @@ export function MetaCurso({ curso, perfil }: MetaProps) {
       <p><MensajeMeta curso={curso} perfil={perfil} /></p>
       {curso.pesoPendiente > 0 && (
         <div className="simulation">
-          <label htmlFor="simular">¿Qué pasa si saco…?</label>
-          <input type="number" id="simular" min={escalaMin} max={escalaMax} step="0.01" inputMode="decimal"
-            value={nota} onChange={(event) => setHypothesis(event.target.value)} aria-invalid={!valida} />
+          <div className="simulation-heading">
+            <label htmlFor="simular">¿Qué pasa si saco…?</label>
+            <span className="simulation-scale" aria-hidden="true">{escalaMin} – {escalaMax} · mín. {perfil.notaMinimaAprobatoria}</span>
+          </div>
+          <GradeControl
+            id="simular"
+            value={nota}
+            onChange={setHypothesis}
+            min={escalaMin}
+            max={escalaMax}
+            mark={perfil.notaMinimaAprobatoria}
+            markLabel={`Nota mínima aprobatoria: ${perfil.notaMinimaAprobatoria}`}
+            state={estado}
+            ariaLabel="Nota hipotética con control deslizante"
+            invalid={!valida}
+          />
           <output htmlFor="simular" aria-live="polite">
             {resultado ? (
               <>
-                <span>Promedio exacto <strong>{resultado.exacto}</strong></span>
+                <span>Promedio proyectado <strong>{resultado.exacto}</strong></span>
                 <span>Nota final <strong>{resultado.final.toFixed(decimalesFinal)}</strong></span>
                 <strong className={resultado.aprueba ? 'pass' : 'fail'}>
                   {resultado.aprueba ? 'Apruebas' : 'No apruebas'}
