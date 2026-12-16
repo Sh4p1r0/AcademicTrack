@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, LogOut, X } from 'lucide-react';
+import { CalendarDays, Download, LogOut, X } from 'lucide-react';
 import { AuthForm } from './components/AuthForm';
 import { Brand } from './components/Brand';
 import { CicloManager, NuevoCiclo } from './components/CicloManager';
@@ -10,6 +10,7 @@ import { api, ApiError, clearSession, getSession, SESSION_EXPIRED_EVENT } from '
 import type { Perfil, Session, SistemaCalificacion } from './types/academic';
 import { useAcademicList } from './useAcademicList';
 import './App.css';
+import './mobile.css';
 
 const sistemas: Record<SistemaCalificacion, string> = {
   PERU_20: 'Perú 0–20',
@@ -19,7 +20,32 @@ const sistemas: Record<SistemaCalificacion, string> = {
   USA_GPA_4: 'EE. UU. 0–4',
 };
 
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+}
+
 function App() {
+  const [install, setInstall] = useState<InstallPrompt | null>(null);
+
+  useEffect(() => {
+    function capture(event: Event) {
+      event.preventDefault();
+      setInstall(event as InstallPrompt);
+    }
+    const clear = () => setInstall(null);
+    window.addEventListener('beforeinstallprompt', capture);
+    window.addEventListener('appinstalled', clear);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', capture);
+      window.removeEventListener('appinstalled', clear);
+    };
+  }, []);
+
+  function requestInstall() {
+    setInstall(null);
+    void install?.prompt().catch(() => console.warn('No se pudo abrir el instalador.'));
+  }
+
   const [session, setSession] = useState<Session | null>(getSession);
   const [expired, setExpired] = useState(false);
 
@@ -51,15 +77,16 @@ function App() {
     setSession(null);
   };
 
-  return <Workspace key={session.token} session={session} onLogout={logout} />;
+  return <Workspace key={session.token} session={session} onLogout={logout} onInstall={install ? requestInstall : undefined} />;
 }
 
 interface WorkspaceProps {
   session: Session;
   onLogout: () => void;
+  onInstall?: () => void;
 }
 
-function Workspace({ session, onLogout }: WorkspaceProps) {
+function Workspace({ session, onLogout, onInstall }: WorkspaceProps) {
   const { data: ciclos, loading, error, refresh } = useAcademicList(api.getCiclos, 'No se pudieron cargar tus ciclos');
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -113,6 +140,12 @@ function Workspace({ session, onLogout }: WorkspaceProps) {
               onChange={(event) => changeScale(event.target.value as SistemaCalificacion)}>
               {Object.entries(sistemas).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
+          )}
+          {onInstall && (
+            <button type="button" className="icon-btn install-app" onClick={onInstall}
+              aria-label="Instalar app" title="Instalar app">
+              <Download aria-hidden="true" />
+            </button>
           )}
           <ThemePicker />
           <span className="avatar" aria-hidden="true">{initials}</span>

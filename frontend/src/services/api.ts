@@ -15,7 +15,7 @@ import type {
   ApiErrorResponse,
 } from '../types/academic';
 
-const API_BASE_URL = 'http://localhost:8080/api/v1';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '') + '/api/v1';
 
 const TOKEN_KEY = 'academictrack.token';
 const USER_KEY = 'academictrack.usuario';
