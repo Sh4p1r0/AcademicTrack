@@ -1,0 +1,29 @@
+# =============================================================================
+# Ejemplo de configuración para AcademicTrack (backend)
+# -----------------------------------------------------------------------------
+# application.properties ya incluye valores por defecto para desarrollo local.
+# En producción (Render u otro host) define las variables de entorno y no
+# incluyas contraseñas ni secretos reales en este archivo.
+#
+# Variables:
+#   SPRING_DATASOURCE_URL       URL JDBC de MySQL
+#   SPRING_DATASOURCE_USERNAME  Usuario de MySQL
+#   SPRING_DATASOURCE_PASSWORD  Contraseña de MySQL (nunca commitees)
+#   SPRING_JPA_HIBERNATE_DDL_AUTO  update (local) / validate o none (producción)
+#   SPRING_JPA_SHOW_SQL         true (local) / false (producción)
+#   JWT_SECRET                  Secreto HMAC de al menos 32 bytes (obligatorio en producción)
+#   JWT_EXPIRATION_MS           Expiración del token en milisegundos (86400000 = 24 h)
+#   PORT                        Puerto HTTP (Render lo inyecta; 8080 por defecto)
+# =============================================================================
+
+spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/academic_track?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima}
+spring.datasource.username=${SPRING_DATASOURCE_USERNAME:root}
+spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:}
+
+spring.jpa.hibernate.ddl-auto=${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+spring.jpa.show-sql=${SPRING_JPA_SHOW_SQL:true}
+
+server.port=${PORT:8080}
+
+app.jwt.secret=${JWT_SECRET:academic-track-jwt-secret-key-2026-cambiar-en-produccion-0123456789}
+app.jwt.expiration-ms=${JWT_EXPIRATION_MS:86400000}

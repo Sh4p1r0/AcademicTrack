@@ -15,6 +15,11 @@ CLAUDE.md
 !.env.example
 application-local.properties
 application-local.yml
+application-prod.properties
+application-prod.yml
+application-*.local.properties
+application-*.local.yml
+secrets/
 
 # IDEs y Sistema Operativo
 .idea/
