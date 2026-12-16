@@ -11,7 +11,7 @@
   flex-direction: column;
   min-width: 0;
   padding-top: clamp(32px, 6vh, 72px);
-  background: #edf1fc;
+  background: var(--auth-story);
   border-right: 1px solid var(--line);
   isolation: isolate;
 }
@@ -74,7 +74,6 @@
 @media (hover: hover) {
   .access-switch button:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
-:root[data-theme="dark"] .auth-story { background: #121a31; }
 :root[data-theme="dark"] .campus { mix-blend-mode: screen; opacity: .82; }
 @media (min-width: 841px) and (max-height: 760px) {
   .auth-screen > * { padding-top: 32px; }

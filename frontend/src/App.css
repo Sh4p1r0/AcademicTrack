@@ -186,7 +186,6 @@ dialog::backdrop { background: rgb(8 15 36 / 48%); }
 .scale-select:disabled { cursor: wait; opacity: .65; }
 .scale-error { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
 .scale-error .icon-btn { margin-block: -8px; }
-.theme { margin-right: 8px; }
 
 @media (max-width: 1100px) {
   .username, .logout span, .logout::before { display: none; }
@@ -194,7 +193,6 @@ dialog::backdrop { background: rgb(8 15 36 / 48%); }
 }
 @media (max-width: 520px) {
   .account { gap: 4px; padding-left: 4px; }
-  .theme { margin-right: 0; }
   .avatar { display: none; }
   .scale-select { padding-inline: 6px 0; font-size: 13px; }
 }

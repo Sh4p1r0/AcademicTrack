@@ -3,23 +3,44 @@
 
 :root {
   color-scheme: light;
-  --base: #f5f6f9;
-  --panel: #fff;
-  --subtle: #f1f3f8;
-  --line: #dfe3eb;
-  --input: #8892a5;
-  --ink: #151e35;
-  --secondary: #47536b;
-  --muted: #626e83;
-  --accent: #274bcc;
-  --accent-hover: #1739b3;
-  --on-accent: #fff;
-  --selection: #edf1ff;
-  --positive: #16704c;
+
+  /* Tokens semanticos v3 (Fase 1) */
+  --bg-canvas: #f5f6f9;
+  --bg-surface: #fff;
+  --text-primary: #151e35;
+  --text-secondary: #47536b;
+  --primary: #274bcc;
+  --primary-hover: #1739b3;
+  --success: #16704c;
   --warning: #975403;
-  --negative: #b12833;
-  --on-negative: #fff;
+  --danger: #b12833;
+  --border-subtle: #dfe3eb;
+
+  /* Tokens extendidos y derivados */
+  --subtle: #f1f3f8;
+  --input: #8892a5;
+  --muted: #626e83;
+  --on-primary: #fff;
+  --selection: #edf1ff;
+  --on-danger: #fff;
   --error-bg: #fff1f1;
+  --weight-pending: #a7baf5;
+  --weight-available: #e6e9f1;
+  --auth-story: #edf1fc;
+
+  /* Alias legados consumidos por los estilos existentes */
+  --base: var(--bg-canvas);
+  --panel: var(--bg-surface);
+  --ink: var(--text-primary);
+  --secondary: var(--text-secondary);
+  --accent: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --on-accent: var(--on-primary);
+  --line: var(--border-subtle);
+  --positive: var(--success);
+  --negative: var(--danger);
+  --on-negative: var(--on-danger);
+
   --control-radius: 8px;
   --card-radius: 12px;
   --serif: 'Newsreader Variable', Georgia, serif;
@@ -34,23 +55,27 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --base: #10131b;
-  --panel: #191d28;
-  --subtle: #222837;
-  --line: #333a4a;
-  --input: #717d95;
-  --ink: #f2f4fa;
-  --secondary: #c7cede;
-  --muted: #a1acc3;
-  --accent: #9db6ff;
-  --accent-hover: #bed0ff;
-  --on-accent: #0d2058;
-  --selection: #222f53;
-  --positive: #7fd8ae;
+  --bg-canvas: #10131b;
+  --bg-surface: #191d28;
+  --text-primary: #f2f4fa;
+  --text-secondary: #c7cede;
+  --primary: #9db6ff;
+  --primary-hover: #bed0ff;
+  --success: #7fd8ae;
   --warning: #f1b961;
-  --negative: #ff989e;
-  --on-negative: #431219;
+  --danger: #ff989e;
+  --border-subtle: #333a4a;
+
+  --subtle: #222837;
+  --input: #717d95;
+  --muted: #a1acc3;
+  --on-primary: #0d2058;
+  --selection: #222f53;
+  --on-danger: #431219;
   --error-bg: #391f29;
+  --weight-pending: #5976c2;
+  --weight-available: #373f51;
+  --auth-story: #121a31;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, LogOut, Moon, Sun, X } from 'lucide-react';
+import { CalendarDays, LogOut, X } from 'lucide-react';
 import { AuthForm } from './components/AuthForm';
 import { Brand } from './components/Brand';
 import { CicloManager, NuevoCiclo } from './components/CicloManager';
 import { CursoList } from './components/CursoList';
 import { ListFeedback } from './components/ListFeedback';
+import { ThemePicker } from './components/ThemePicker';
 import { api, ApiError, clearSession, getSession, SESSION_EXPIRED_EVENT } from './services/api';
 import type { Perfil, Session, SistemaCalificacion } from './types/academic';
 import { useAcademicList } from './useAcademicList';
@@ -18,29 +19,7 @@ const sistemas: Record<SistemaCalificacion, string> = {
   USA_GPA_4: 'EE. UU. 0–4',
 };
 
-const themeKey = 'academictrack.theme';
-const darkMode = window.matchMedia('(prefers-color-scheme: dark)');
-
 function App() {
-  const [dark, setDark] = useState(() => {
-    const saved = localStorage.getItem(themeKey);
-    return saved ? saved === 'dark' : darkMode.matches;
-  });
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    const syncTheme = () => {
-      if (!localStorage.getItem(themeKey)) setDark(darkMode.matches);
-    };
-    darkMode.addEventListener('change', syncTheme);
-    return () => darkMode.removeEventListener('change', syncTheme);
-  }, [dark]);
-
-  function toggleTheme() {
-    localStorage.setItem(themeKey, dark ? 'light' : 'dark');
-    setDark(!dark);
-  }
-
   const [session, setSession] = useState<Session | null>(getSession);
   const [expired, setExpired] = useState(false);
 
@@ -72,17 +51,15 @@ function App() {
     setSession(null);
   };
 
-  return <Workspace key={session.token} session={session} onLogout={logout} dark={dark} toggleTheme={toggleTheme} />;
+  return <Workspace key={session.token} session={session} onLogout={logout} />;
 }
 
 interface WorkspaceProps {
   session: Session;
   onLogout: () => void;
-  dark: boolean;
-  toggleTheme: () => void;
 }
 
-function Workspace({ session, onLogout, dark, toggleTheme }: WorkspaceProps) {
+function Workspace({ session, onLogout }: WorkspaceProps) {
   const { data: ciclos, loading, error, refresh } = useAcademicList(api.getCiclos, 'No se pudieron cargar tus ciclos');
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -111,7 +88,6 @@ function Workspace({ session, onLogout, dark, toggleTheme }: WorkspaceProps) {
     }
   }
 
-  const themeLabel = dark ? 'Usar tema claro' : 'Usar tema oscuro';
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const active = ciclos.find((ciclo) => ciclo.activo);
@@ -138,9 +114,7 @@ function Workspace({ session, onLogout, dark, toggleTheme }: WorkspaceProps) {
               {Object.entries(sistemas).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           )}
-          <button type="button" className="icon-btn theme" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
-            {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-          </button>
+          <ThemePicker />
           <span className="avatar" aria-hidden="true">{initials}</span>
           <span className="username" title={session.email}>{session.nombre}</span>
           <button className="logout" type="button" onClick={onLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
