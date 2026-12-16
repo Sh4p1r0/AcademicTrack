@@ -29,6 +29,6 @@ USER app
 ENV PORT=8080
 EXPOSE 8080
 
-# bash es necesario para la expansión ${PORT:8080} (dash no la soporta).
-# exec permite que reciba señales de parada correctamente.
-ENTRYPOINT ["bash", "-c", "exec java -Dserver.port=${PORT:8080} -jar target/*.jar"]
+# bash/sh expande ${PORT:-8080}; en application.properties el placeholder de
+# Spring usa la forma ${PORT:8080}. exec permite recibir señales de parada.
+ENTRYPOINT ["bash", "-c", "exec java -Dserver.port=${PORT:-8080} -jar target/*.jar"]
