@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, ChevronRight, Plus } from 'lucide-react';
 import { formatNumber } from '../academicNumber';
+import { handleFormKeyDown } from '../formKeys';
 import { api, ApiError } from '../services/api';
 import type { CicloResponse, CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
@@ -163,7 +164,8 @@ function NuevoCurso({ cicloId, onCreated, onClose }: NuevoCursoProps) {
 
   return (
     <Dialog title="Nuevo curso" onClose={onClose} busy={submitting}>
-      <form className="entry-form" onSubmit={handleSubmit}>
+      <form className="entry-form" onSubmit={handleSubmit}
+        onKeyDown={(event) => handleFormKeyDown(event, { onCancel: onClose, busy: submitting })}>
         <div className="field">
           <label htmlFor="curso-nombre">Nombre del curso</label>
           <input id="curso-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, Moon, Palette, RotateCcw, Sun } from 'lucide-react';
 import { THEME_PRESETS, useTheme } from '../theme';
+import { useRevealOnOpen } from '../useRevealOnOpen';
 import './ThemePicker.css';
 
 export function ThemePicker() {
@@ -8,6 +9,8 @@ export function ThemePicker() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  useRevealOnOpen(popoverRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -51,7 +54,7 @@ export function ThemePicker() {
       </button>
 
       {open && (
-        <div className="theme-popover" role="dialog" aria-label="Paleta y tema">
+        <div ref={popoverRef} className="theme-popover" role="dialog" aria-label="Paleta y tema">
           <div className="theme-head">
             <p className="theme-title">Apariencia</p>
             <button type="button" className="theme-mode" onClick={toggleMode} aria-label={modeLabel} title={modeLabel}>

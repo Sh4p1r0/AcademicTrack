@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import campus from '../assets/campus.webp';
 import { Brand } from './Brand';
+import { handleFormKeyDown } from '../formKeys';
 import { api, ApiError, saveSession } from '../services/api';
 import type { AuthResponse } from '../types/academic';
 import './AuthForm.css';
@@ -97,7 +98,8 @@ export function AuthForm({ onAuthenticated, expired }: AuthFormProps) {
             <p>{registering ? 'Crea una cuenta para organizar tus ciclos' : 'Accede a tus cursos y evaluaciones'}</p>
           </header>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit}
+            onKeyDown={(event) => handleFormKeyDown(event, { busy: submitting })}>
             {registering && (
               <div className="field">
                 <label htmlFor="auth-nombre">Nombre completo</label>

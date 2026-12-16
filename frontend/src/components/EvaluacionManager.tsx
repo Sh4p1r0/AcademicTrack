@@ -1,9 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { academicNumber, formatNumber } from '../academicNumber';
+import { handleFormKeyDown } from '../formKeys';
 import { api, ApiError } from '../services/api';
 import type { CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
+import { useRevealOnOpen } from '../useRevealOnOpen';
 import { MetaCurso } from './MetaCurso';
 import { Dialog } from './Dialog';
 import { GradeControl, type GradeControlState } from './GradeControl';
@@ -30,6 +32,8 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [gradeValue, setGradeValue] = useState('');
+  const actionFormRef = useRef<HTMLFormElement>(null);
+  useRevealOnOpen(actionFormRef, action !== null);
 
   // Trabajar en centésimas evita que el redondeo deje peso disponible al llegar al 100%.
   let assigned = 0;
@@ -111,11 +115,8 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
     </>
   );
 
-  function handleEscape(event: React.KeyboardEvent) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      if (!busy) changeAction(null);
-    }
+  function handleFormKeys(event: React.KeyboardEvent<HTMLFormElement>) {
+    handleFormKeyDown(event, { onCancel: () => changeAction(null), busy });
   }
 
   const content = (
@@ -128,7 +129,7 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
           <WeightOverview assigned={assigned / 100} graded={graded / 100} remaining={remaining} />
           <MetaCurso key={perfil.sistemaCalificacion} curso={curso} perfil={perfil} />
           {action?.type === 'create' ? (
-            <form className="entry-form evaluation-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
+            <form ref={actionFormRef} className="entry-form evaluation-form" onSubmit={handleSubmit} onKeyDown={handleFormKeys}>
               <h3>Nueva evaluación</h3>
               <div className="field-row">
                 <div className="field">
@@ -181,7 +182,7 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
                     return (
                       <tr key={item.id}>
                         <td colSpan={4}>
-                          <form className="entry-form row-form" onSubmit={handleSubmit} onKeyDown={handleEscape}>
+                          <form ref={actionFormRef} className="entry-form row-form" onSubmit={handleSubmit} onKeyDown={handleFormKeys}>
                             {editing ? (
                               <div className="field">
                                 <label htmlFor="nota">Nota de {item.nombre} ({perfil.escalaMin} a {perfil.escalaMax}) · mín. {perfil.notaMinimaAprobatoria}</label>

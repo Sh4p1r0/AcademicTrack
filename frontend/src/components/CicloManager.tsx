@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { formatNumber } from '../academicNumber';
+import { handleFormKeyDown } from '../formKeys';
 import { api, ApiError } from '../services/api';
 import type { CicloResponse } from '../types/academic';
+import { useRevealOnOpen } from '../useRevealOnOpen';
 import { Dialog } from './Dialog';
 
 interface CicloManagerProps {
@@ -15,14 +17,25 @@ interface CicloManagerProps {
 
 export function CicloManager({ ciclos, selected, onSelect, onNew, disabled }: CicloManagerProps) {
   const [expanded, setExpanded] = useState(false);
+  const switchRef = useRef<HTMLButtonElement>(null);
+  const cyclesListRef = useRef<HTMLUListElement>(null);
+  useRevealOnOpen(cyclesListRef, expanded);
+
+  function handleSidebarKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape' && expanded) {
+      event.preventDefault();
+      setExpanded(false);
+      switchRef.current?.focus();
+    }
+  }
 
   return (
-    <aside className="sidebar" aria-label="Gestor de ciclos">
+    <aside className="sidebar" aria-label="Gestor de ciclos" onKeyDown={handleSidebarKeyDown}>
       <div className="cycles-heading">
         <h2>Mis ciclos</h2>
         {selected && (
           <>
-            <button type="button" className="cycle-switch" aria-expanded={expanded}
+            <button ref={switchRef} type="button" className="cycle-switch" aria-expanded={expanded}
               aria-controls="cycles" onClick={() => setExpanded(!expanded)}>
               <CalendarDays aria-hidden="true" />
               Mis ciclos
@@ -37,7 +50,7 @@ export function CicloManager({ ciclos, selected, onSelect, onNew, disabled }: Ci
       </div>
 
       {selected ? (
-        <ul className="cycles" id="cycles" data-expanded={expanded}>
+        <ul ref={cyclesListRef} className="cycles" id="cycles" data-expanded={expanded}>
           {ciclos.map((ciclo) => (
             <li key={ciclo.id}>
               <button type="button" aria-current={selected.id === ciclo.id ? 'true' : undefined}
@@ -87,7 +100,8 @@ export function NuevoCiclo({ onClose, onCreated }: NuevoCicloProps) {
   };
 
   const form = (
-    <form className="entry-form" onSubmit={handleSubmit}>
+    <form className="entry-form" onSubmit={handleSubmit}
+      onKeyDown={(event) => handleFormKeyDown(event, { onCancel: onClose, busy: submitting })}>
       <div className="field">
         <label htmlFor="ciclo-nombre">Nombre del ciclo</label>
         <input id="ciclo-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}

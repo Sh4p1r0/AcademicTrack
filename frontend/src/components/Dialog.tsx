@@ -16,7 +16,13 @@ export function Dialog({ title, onClose, busy, children }: DialogProps) {
     const dialog = ref.current!;
     dialog.showModal();
     dialog.querySelector('input')?.focus();
-    return () => dialog.close();
+    const frame = requestAnimationFrame(() => {
+      (dialog.querySelector('form') ?? dialog).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      dialog.close();
+    };
   }, []);
 
   return (
