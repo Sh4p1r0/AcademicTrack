@@ -25,6 +25,15 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 14px 32px -18px rgb(15 23 42 / 28%);
   overscroll-behavior: contain;
   scroll-margin-block: 12px;
+  transform-origin: top right;
+  animation: at-popover-in var(--speed-menu) var(--ease) backwards;
+}
+
+@keyframes at-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(.98);
+  }
 }
 
 .theme-head {
@@ -55,6 +64,7 @@
 .theme-mode .lucide {
   width: 15px;
   height: 15px;
+  animation: at-pop-in var(--speed) var(--ease) backwards;
 }
 
 .theme-presets {
@@ -91,11 +101,17 @@
   color: var(--swatch-ink);
   background: var(--swatch);
   box-shadow: 0 0 0 1px var(--border-subtle);
+  transition: box-shadow var(--speed) var(--ease), transform var(--speed) var(--ease);
+}
+
+.theme-swatch:active:enabled {
+  transform: scale(.94);
 }
 
 .theme-swatch .lucide {
   width: 15px;
   height: 15px;
+  animation: at-pop-in var(--speed) var(--ease) backwards;
 }
 
 .theme-swatch .lucide > * {
@@ -181,6 +197,11 @@
 .theme-reset .lucide {
   width: 15px;
   height: 15px;
+}
+
+.theme-mode:active:enabled,
+.theme-reset:active:enabled {
+  transform: scale(.975);
 }
 
 @media (hover: hover) {

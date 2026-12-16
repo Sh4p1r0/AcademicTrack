@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { BookOpen, ChevronRight, Plus } from 'lucide-react';
-import { formatNumber } from '../academicNumber';
 import { handleFormKeyDown } from '../formKeys';
 import { api, ApiError } from '../services/api';
 import type { CicloResponse, CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
+import { AnimatedNumber } from './AnimatedNumber';
 import { Dialog } from './Dialog';
 import { EvaluacionManager } from './EvaluacionManager';
 import { ListFeedback } from './ListFeedback';
@@ -62,7 +62,7 @@ export function CursoList({ ciclo, perfil, onDataChange }: CursoListProps) {
           <>
             <div className="cycle-average">
               <span>Promedio ponderado</span>
-              <strong>{formatNumber(ciclo.promedioPonderado)} <span>/ {perfil.escalaMax}</span></strong>
+              <strong><AnimatedNumber value={ciclo.promedioPonderado} /> <span>/ {perfil.escalaMax}</span></strong>
             </div>
             <button type="button" className="btn primary" onClick={() => setCreating(true)}>
               <Plus aria-hidden="true" /> Nuevo curso
@@ -84,8 +84,8 @@ export function CursoList({ ciclo, perfil, onDataChange }: CursoListProps) {
         <div className="course-grid">
           <section aria-label="Cursos del ciclo">
             <ul className="courses">
-              {cursos.map((curso) => (
-                <li key={curso.id}>
+              {cursos.map((curso, index) => (
+                <li key={curso.id} style={{ '--stagger': index } as CSSProperties}>
                   <button className="course-card" type="button"
                     aria-pressed={compact ? undefined : selected?.id === curso.id}
                     aria-haspopup={compact ? 'dialog' : undefined}
@@ -95,8 +95,8 @@ export function CursoList({ ciclo, perfil, onDataChange }: CursoListProps) {
                     </span>
                     <strong className="course-title">{curso.nombre}<ChevronRight aria-hidden="true" /></strong>
                     <span className="course-numbers">
-                      <span>Promedio <strong>{formatNumber(curso.promedioActual)}</strong></span>
-                      <span>{curso.pesoEvaluado}% evaluado</span>
+                      <span>Promedio <strong><AnimatedNumber value={curso.promedioActual} /></strong></span>
+                      <span><AnimatedNumber value={curso.pesoEvaluado} decimals={Number.isInteger(curso.pesoEvaluado) ? 0 : 2} suffix="%" /> evaluado</span>
                     </span>
                     <span className="course-status" data-status={curso.estadoMeta}>{resumen(curso, perfil)}</span>
                   </button>

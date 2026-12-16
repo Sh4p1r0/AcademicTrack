@@ -45,12 +45,15 @@
   --card-radius: 12px;
   --serif: 'Newsreader Variable', Georgia, serif;
   --speed: 150ms;
+  --speed-menu: 180ms;
+  --speed-enter: 340ms;
   --ease: cubic-bezier(.22, 1, .36, 1);
   font-family: 'DM Sans Variable', 'Segoe UI', sans-serif;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
   color: var(--ink);
   background: var(--base);
+  transition: color var(--speed-menu) var(--ease), background-color var(--speed-menu) var(--ease);
 }
 
 :root[data-theme="dark"] {
@@ -91,7 +94,7 @@ button, input, select {
   font: inherit;
   font-variant-numeric: tabular-nums;
   color: inherit;
-  transition-property: color, background-color, border-color;
+  transition-property: color, background-color, border-color, opacity, transform;
   transition-duration: var(--speed);
   transition-timing-function: var(--ease);
 }
@@ -156,7 +159,7 @@ button:disabled, input:disabled { opacity: .6; cursor: not-allowed; }
   border-color: transparent;
 }
 .danger { background: var(--negative); color: var(--on-negative); border-color: transparent; }
-.btn:active:enabled, .icon-btn:active:enabled { opacity: .8; }
+.btn:active:enabled, .icon-btn:active:enabled { opacity: .88; transform: scale(.975); }
 
 .field { display: grid; gap: 8px; min-width: 0; }
 .field label { font-size: 14px; line-height: 20px; font-weight: 500; }
@@ -179,6 +182,7 @@ input:focus { border-color: var(--accent); outline: 2px solid var(--accent); out
   border-radius: 4px;
   padding: 12px;
   font-size: 14px;
+  animation: at-fade-rise var(--speed-menu) var(--ease) both;
 }
 .sr-only {
   position: absolute;
@@ -200,8 +204,42 @@ input:focus { border-color: var(--accent); outline: 2px solid var(--accent); out
   .btn.danger:enabled:hover { color: var(--on-negative); background: var(--negative); border-color: currentColor; }
   input:enabled:hover:not(:focus) { border-color: var(--secondary); }
 }
+@keyframes at-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes at-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes at-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(.92);
+  }
+}
+
+@keyframes at-bar-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :root { --speed: 0s; }
+  :root {
+    --speed: 0s;
+    --speed-menu: 0s;
+    --speed-enter: 0s;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
 @media (forced-colors: active) {
   .brand::before { forced-color-adjust: none; background: CanvasText; }

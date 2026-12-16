@@ -23,7 +23,31 @@
   height: 36px;
 }
 
+.grade-control-rail {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.grade-control-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--fill);
+  transform-origin: left;
+  transition: background-color var(--speed) var(--ease);
+}
+
 .grade-control-range {
+  position: relative;
+  z-index: 1;
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -49,13 +73,7 @@
 .grade-control-range::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--fill) 0,
-    var(--fill) var(--value),
-    var(--border-subtle) var(--value),
-    var(--border-subtle) 100%
-  );
+  background: transparent;
 }
 
 .grade-control-range::-webkit-slider-thumb {
@@ -78,13 +96,13 @@
 .grade-control-range::-moz-range-track {
   height: 6px;
   border-radius: 999px;
-  background: var(--border-subtle);
+  background: transparent;
 }
 
 .grade-control-range::-moz-range-progress {
   height: 6px;
   border-radius: 999px;
-  background: var(--fill);
+  background: transparent;
 }
 
 .grade-control-range::-moz-range-thumb {

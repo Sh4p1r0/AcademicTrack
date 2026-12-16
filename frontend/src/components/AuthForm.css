@@ -21,6 +21,7 @@
 .story-copy {
   margin-block: auto;
   padding-block: 56px 32px;
+  animation: at-fade-rise var(--speed-enter) var(--ease) backwards;
 }
 .story-title {
   font: 450 clamp(52px, min(6vw, 10vh), 104px)/1 var(--serif);
@@ -42,6 +43,7 @@
   object-fit: cover;
   object-position: center top;
   mix-blend-mode: multiply;
+  animation: at-fade-in 420ms var(--ease) 60ms backwards;
 }
 
 .auth-access {
@@ -49,7 +51,14 @@
   place-items: center;
   padding: 48px;
 }
-.access-content { width: min(100%, 400px); }
+.access-content {
+  width: min(100%, 400px);
+  animation: at-fade-rise var(--speed-enter) var(--ease) 70ms backwards;
+}
+.auth-mode-copy,
+.auth-field-enter {
+  animation: at-fade-rise var(--speed-menu) var(--ease) backwards;
+}
 .access-content h1 {
   font-size: 36px;
   letter-spacing: -.04em;
@@ -68,10 +77,12 @@
 .input-icon input { height: 52px; padding-left: 48px; }
 .input-icon:has(button) input { padding-right: 48px; }
 .auth-form .primary { min-height: 52px; font-size: 16px; margin-top: 8px; gap: 12px; }
+.auth-form .primary .lucide { transition: transform var(--speed) var(--ease); }
 .access-switch { text-align: center; margin-top: 20px; color: var(--secondary); }
 .access-switch button { color: var(--accent); font-weight: 600; min-height: 40px; }
 
 @media (hover: hover) {
+  .auth-form .primary:enabled:hover .lucide { transform: translateX(3px); }
   .access-switch button:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 :root[data-theme="dark"] .campus { mix-blend-mode: screen; opacity: .82; }

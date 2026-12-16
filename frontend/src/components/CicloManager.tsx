@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
-import { formatNumber } from '../academicNumber';
 import { handleFormKeyDown } from '../formKeys';
 import { api, ApiError } from '../services/api';
 import type { CicloResponse } from '../types/academic';
 import { useRevealOnOpen } from '../useRevealOnOpen';
+import { AnimatedNumber } from './AnimatedNumber';
 import { Dialog } from './Dialog';
 
 interface CicloManagerProps {
@@ -58,7 +58,7 @@ export function CicloManager({ ciclos, selected, onSelect, onNew, disabled }: Ci
                 <CalendarDays aria-hidden="true" />
                 <span className="cycle-info">
                   <strong>{ciclo.nombre}</strong>
-                  <span>Promedio {formatNumber(ciclo.promedioPonderado)}</span>
+                  <span>Promedio <AnimatedNumber value={ciclo.promedioPonderado} /></span>
                 </span>
                 {ciclo.activo && <span className="active-cycle">Activo</span>}
               </button>

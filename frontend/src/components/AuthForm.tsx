@@ -94,14 +94,16 @@ export function AuthForm({ onAuthenticated, expired }: AuthFormProps) {
       <section className="auth-access" aria-labelledby="access-title">
         <div className="access-content">
           <header aria-live="polite">
-            <h1 id="access-title">{registering ? 'Registrarse' : 'Iniciar sesión'}</h1>
-            <p>{registering ? 'Crea una cuenta para organizar tus ciclos' : 'Accede a tus cursos y evaluaciones'}</p>
+            <div key={mode} className="auth-mode-copy">
+              <h1 id="access-title">{registering ? 'Registrarse' : 'Iniciar sesión'}</h1>
+              <p>{registering ? 'Crea una cuenta para organizar tus ciclos' : 'Accede a tus cursos y evaluaciones'}</p>
+            </div>
           </header>
 
           <form className="auth-form" onSubmit={handleSubmit}
             onKeyDown={(event) => handleFormKeyDown(event, { busy: submitting })}>
             {registering && (
-              <div className="field">
+              <div className="field auth-field-enter">
                 <label htmlFor="auth-nombre">Nombre completo</label>
                 <div className="input-icon">
                   <UserRound aria-hidden="true" />
@@ -122,7 +124,7 @@ export function AuthForm({ onAuthenticated, expired }: AuthFormProps) {
               value={password} onChange={setPassword} disabled={submitting}
               placeholder={registering ? 'Mínimo 6 caracteres' : 'Ingresa tu contraseña'} newPassword={registering} />
             {registering && (
-              <PasswordField label="Confirmar contraseña" id="auth-password-confirm"
+              <PasswordField className="auth-field-enter" label="Confirmar contraseña" id="auth-password-confirm"
                 value={confirmPassword} onChange={setConfirmPassword} disabled={submitting}
                 placeholder="Repite tu contraseña" newPassword />
             )}
@@ -153,13 +155,14 @@ interface PasswordFieldProps {
   onChange: (value: string) => void;
   newPassword: boolean;
   disabled: boolean;
+  className?: string;
 }
 
-function PasswordField({ id, label, placeholder, value, onChange, newPassword, disabled }: PasswordFieldProps) {
+function PasswordField({ id, label, placeholder, value, onChange, newPassword, disabled, className }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const action = visible ? 'Ocultar' : 'Mostrar';
   return (
-    <div className="field">
+    <div className={className ? `field ${className}` : 'field'}>
       <label htmlFor={id}>{label}</label>
       <div className="input-icon">
         <LockKeyhole aria-hidden="true" />

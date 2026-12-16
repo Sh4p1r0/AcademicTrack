@@ -61,7 +61,7 @@ export function MetaCurso({ curso, perfil }: MetaProps) {
               <>
                 <span>Promedio proyectado <strong>{resultado.exacto}</strong></span>
                 <span>Nota final <strong>{resultado.final.toFixed(decimalesFinal)}</strong></span>
-                <strong className={resultado.aprueba ? 'pass' : 'fail'}>
+                <strong key={resultado.aprueba ? 'pass' : 'fail'} className={resultado.aprueba ? 'pass' : 'fail'}>
                   {resultado.aprueba ? 'Apruebas' : 'No apruebas'}
                 </strong>
               </>

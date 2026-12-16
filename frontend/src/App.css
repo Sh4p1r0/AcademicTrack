@@ -15,6 +15,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--panel);
   font-size: 14px;
+  transition: background-color var(--speed-menu) var(--ease), border-color var(--speed-menu) var(--ease);
 }
 .topbar .brand { flex: 0 0 var(--rail); padding-left: 24px; }
 .cycle-context, .account, .logout, .cycle-switch {
@@ -67,6 +68,7 @@
   background: var(--panel);
   padding: 24px 16px;
   border-right: 1px solid var(--line);
+  transition: background-color var(--speed-menu) var(--ease), border-color var(--speed-menu) var(--ease);
 }
 .cycles-heading, .dialog-header, .form-actions {
   display: flex;
@@ -89,6 +91,7 @@
   border-radius: var(--control-radius);
   border: 1px solid transparent;
 }
+.cycles button:active:enabled { transform: scale(.985); }
 .cycle-info { display: grid; gap: 4px; min-width: 0; }
 .cycle-info > span, .no-cycles { color: var(--muted); font-size: 13px; }
 .active-cycle { margin-left: auto; color: var(--positive); font-weight: 500; font-size: 13px; }
@@ -120,7 +123,12 @@ dialog {
   overscroll-behavior: contain;
   padding: 24px;
 }
+dialog[open] { animation: at-dialog-in var(--speed-menu) var(--ease) backwards; }
 dialog::backdrop { background: rgb(8 15 36 / 48%); }
+dialog[open]::backdrop { animation: at-fade-in var(--speed-menu) var(--ease) backwards; }
+@keyframes at-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+}
 .dialog-header { margin-bottom: 20px; }
 .dialog-header .icon-btn { margin: -8px; }
 .entry-form { display: grid; gap: 20px; }
@@ -149,9 +157,11 @@ dialog::backdrop { background: rgb(8 15 36 / 48%); }
   .sidebar:not(:has(.cycles)), .cycles-heading h2, .cycles[data-expanded="false"] { display: none; }
   .cycles-heading { padding: 0; }
   .cycle-switch { display: flex; flex: 1; min-height: 44px; font-weight: 600; color: var(--ink); }
+  .cycle-switch svg:last-child { transition: transform var(--speed-menu) var(--ease); }
   .cycle-switch[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
   .new-cycle { width: 40px; min-height: 40px; }
   .cycles { margin-block: 4px 12px; }
+  .cycles[data-expanded="true"] { animation: at-fade-rise var(--speed-menu) var(--ease) backwards; }
   .workspace { padding-block: 24px 40px; }
 }
 @media (max-width: 600px) {

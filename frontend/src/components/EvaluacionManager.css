@@ -8,6 +8,8 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 24px;
+  animation: at-fade-rise 220ms var(--ease) backwards;
+  transition: background-color var(--speed-menu) var(--ease), border-color var(--speed-menu) var(--ease);
 }
 .evaluation-content { container-type: inline-size; font-size: 14px; }
 .evaluation-course { color: var(--secondary); margin-block: 4px 16px; font-size: 15px; }
@@ -28,13 +30,21 @@
 }
 .weight-total { font-weight: 500; }
 .weight-bar {
-  display: flex;
+  position: relative;
   height: 12px;
   border-radius: 4px;
   overflow: hidden;
   margin-block: 10px 12px;
   background: var(--available);
 }
+.weight-bar span {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transition: transform var(--speed-enter) var(--ease), background-color var(--speed-menu) var(--ease);
+  animation: at-bar-x var(--speed-enter) var(--ease);
+}
+.weight-bar span:first-child { z-index: 1; }
 .weights dt {
   display: flex;
   align-items: center;
@@ -48,12 +58,23 @@
 .weights dl div:last-child dt::before { background: var(--available); }
 .weights dd { font-size: 16px; font-weight: 500; margin: 4px 0 0 14px; }
 .evaluation-tools { margin-block: 14px 8px; color: var(--secondary); }
-.evaluation-tools [role="status"] { color: var(--positive); font-size: 13px; }
+.evaluation-tools [role="status"] {
+  color: var(--positive);
+  font-size: 13px;
+}
+.evaluation-tools .evaluation-notice {
+  display: inline-block;
+  animation: at-fade-rise var(--speed-menu) var(--ease) backwards;
+}
 .evaluation-tools [role="status"]:empty { display: none; }
 .add-evaluation { color: var(--accent); }
 .empty-evaluations { color: var(--secondary); margin-top: 16px; max-width: 48ch; }
 .evaluation-form { padding-block: 20px; }
-.evaluation-form, .row-form { gap: 16px; scroll-margin-block: 16px; }
+.evaluation-form, .row-form {
+  gap: 16px;
+  scroll-margin-block: 16px;
+  animation: at-fade-rise var(--speed-menu) var(--ease) backwards;
+}
 .evaluations { border-collapse: collapse; width: 100%; }
 .evaluations :is(th, td) {
   text-align: right;
@@ -67,6 +88,7 @@
 .evaluations td:not([colspan]) { width: 1%; white-space: nowrap; }
 .evaluations td[colspan] { padding-left: 0; text-align: left; }
 .evaluations .remove { color: var(--muted); }
+.grade:active:enabled, .evaluations .remove:active:enabled { transform: scale(.96); }
 .grade {
   display: inline-flex;
   align-items: center;
@@ -160,7 +182,11 @@
   transition: color var(--speed) var(--ease);
 }
 .simulation strong { font-size: 15px; color: var(--ink); }
-.simulation .pass, .simulation .fail { font-size: 13px; margin-left: auto; }
+.simulation .pass, .simulation .fail {
+  font-size: 13px;
+  margin-left: auto;
+  animation: at-pop-in var(--speed) var(--ease) backwards;
+}
 .simulation .pass { color: var(--positive); }
 .simulation .fail { color: var(--negative); }
 @container (max-width: 400px) {

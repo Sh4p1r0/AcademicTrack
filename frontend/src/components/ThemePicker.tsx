@@ -58,7 +58,7 @@ export function ThemePicker() {
           <div className="theme-head">
             <p className="theme-title">Apariencia</p>
             <button type="button" className="theme-mode" onClick={toggleMode} aria-label={modeLabel} title={modeLabel}>
-              {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+              {dark ? <Sun key="sun" aria-hidden="true" /> : <Moon key="moon" aria-hidden="true" />}
               <span>{dark ? 'Claro' : 'Oscuro'}</span>
             </button>
           </div>

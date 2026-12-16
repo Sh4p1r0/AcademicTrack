@@ -60,13 +60,15 @@ export function GradeControl({
   );
   const markId = markLabel ? `${id}-mark` : undefined;
   const trackStyle = {
-    '--value': `${fillPercent}%`,
     '--mark': `${markPercent}%`,
   } as CSSProperties;
 
   return (
     <div className="grade-control" data-state={state}>
       <div className="grade-control-track" style={trackStyle}>
+        <span className="grade-control-rail" aria-hidden="true">
+          <span className="grade-control-fill" style={{ transform: `scaleX(${fillPercent / 100})` }} />
+        </span>
         <input
           type="range"
           className="grade-control-range"

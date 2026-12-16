@@ -7,6 +7,7 @@ import type { CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
 import { useRevealOnOpen } from '../useRevealOnOpen';
 import { MetaCurso } from './MetaCurso';
+import { AnimatedNumber } from './AnimatedNumber';
 import { Dialog } from './Dialog';
 import { GradeControl, type GradeControlState } from './GradeControl';
 import { ListFeedback } from './ListFeedback';
@@ -154,7 +155,7 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
               ) : (
                 <span>Ya asignaste el 100% del peso</span>
               )}
-              <span role="status">{notice}</span>
+              <span role="status">{notice ? <span key={notice} className="evaluation-notice">{notice}</span> : null}</span>
             </div>
           )}
 
@@ -261,15 +262,15 @@ function WeightOverview({ assigned, graded, remaining }: { assigned: number; gra
   const pending = assigned - graded;
   return (
     <div className="weights">
-      <div className="weight-total">Peso asignado <strong>{formatNumber(assigned)}%</strong></div>
+      <div className="weight-total">Peso asignado <strong><AnimatedNumber value={assigned} suffix="%" /></strong></div>
       <div className="weight-bar" aria-hidden="true">
-        <span style={{ width: `${graded}%` }} />
-        <span style={{ width: `${pending}%` }} />
+        <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, graded / 100))})` }} />
+        <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, assigned / 100))})` }} />
       </div>
       <dl>
-        <div><dt>Con nota</dt><dd>{formatNumber(graded)}%</dd></div>
-        <div><dt>Sin nota</dt><dd>{formatNumber(pending)}%</dd></div>
-        <div><dt>Disponible</dt><dd>{formatNumber(remaining)}%</dd></div>
+        <div><dt>Con nota</dt><dd><AnimatedNumber value={graded} suffix="%" /></dd></div>
+        <div><dt>Sin nota</dt><dd><AnimatedNumber value={pending} suffix="%" /></dd></div>
+        <div><dt>Disponible</dt><dd><AnimatedNumber value={remaining} suffix="%" /></dd></div>
       </dl>
     </div>
   );

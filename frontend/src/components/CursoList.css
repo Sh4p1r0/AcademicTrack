@@ -4,6 +4,7 @@
   align-items: center;
   gap: 32px;
   margin-bottom: 28px;
+  animation: at-fade-rise var(--speed-enter) var(--ease) backwards;
 }
 .workspace-heading p { margin-top: 4px; color: var(--secondary); }
 .cycle-average {
@@ -17,6 +18,7 @@
 .no-courses {
   padding-top: 32px;
   border-top: 1px solid var(--line);
+  animation: at-fade-rise var(--speed-enter) var(--ease) 60ms backwards;
 }
 .no-courses .lucide-book-open { color: var(--accent); width: 32px; height: 32px; margin-bottom: 12px; }
 .no-courses p { margin-block: 8px 24px; max-width: 400px; color: var(--secondary); }
@@ -28,6 +30,9 @@
   gap: 24px;
 }
 .courses { display: grid; gap: 12px; list-style: none; padding: 0; }
+.courses > li {
+  animation: at-fade-rise var(--speed-enter) var(--ease) calc(min(var(--stagger, 0), 5) * 45ms) backwards;
+}
 .course-card {
   display: grid;
   gap: 8px;
@@ -38,7 +43,13 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
+  transition:
+    color var(--speed) var(--ease),
+    background-color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease),
+    transform var(--speed) var(--ease);
 }
+.course-card:active:enabled { transform: scale(.988); }
 .course-card[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--selection);
@@ -52,8 +63,14 @@
 .course-meta, .course-numbers { color: var(--secondary); font-size: 13px; flex-wrap: wrap; }
 .course-meta { font-weight: 500; }
 .course-title { font-size: 18px; line-height: 24px; letter-spacing: -.01em; }
-.course-title .lucide { color: var(--muted); }
-.course-card[aria-pressed="true"] .course-title .lucide { color: var(--accent); }
+.course-title .lucide {
+  color: var(--muted);
+  transition: color var(--speed) var(--ease), transform var(--speed) var(--ease);
+}
+.course-card[aria-pressed="true"] .course-title .lucide {
+  color: var(--accent);
+  transform: translateX(2px);
+}
 .course-numbers { margin-top: 4px; align-self: end; }
 .course-numbers strong { color: var(--ink); font-size: 16px; margin-left: 4px; }
 .course-status {
@@ -62,6 +79,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
+  transition: color var(--speed) var(--ease);
 }
 .course-status::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .course-status:is([data-status="YA_APROBADO"], [data-status="APROBADO_FINAL"]) { color: var(--positive); }
@@ -70,6 +88,7 @@
 @media (hover: hover) {
   .course-card:hover:not([aria-pressed="true"]) { border-color: var(--input); }
   .course-card:hover .course-title { color: var(--accent); }
+  .course-card:hover .course-title .lucide { color: var(--accent); transform: translateX(2px); }
 }
 @media (max-width: 1139px) {
   .course-grid { display: block; }
