@@ -1,33 +1,55 @@
-# AcademicTrack 3.0
+# AcademicTrack
 
-AcademicTrack permite a estudiantes universitarios registrar sus notas y ver cuánto aporta cada evaluación al promedio del curso. El panel reúne los cursos de un ciclo, sus créditos y el promedio ponderado en una sola vista.
+[**Abrir AcademicTrack**](https://academic-track-rust.vercel.app/)
 
-![Vista de inicio de sesión](docs/login.png)
+Organiza tus cursos por ciclo, registra tus notas y consulta cuánto necesitas para aprobar. Cada tarjeta muestra el promedio actual y una barra con el porcentaje del curso que ya tiene calificación.
 
-## Novedades de la versión 3.0
+![Panel de escritorio con el promedio del ciclo, las tres tarjetas de cursos y las evaluaciones de Cálculo diferencial](docs/screenshots/panel.png)
 
-- **Motor de paletas editoriales con contraste automático WCAG AA.** Desde el selector de **Apariencia** en la cabecera (`ThemePicker.tsx`), puedes elegir entre cuatro paletas editoriales (`Editorial Tinta`, `Bosque Académico`, `Cobalto Nocturno` y `Terracota Cálido`) o definir un color de acento personalizado. El motor (`theme.ts` y `ThemeContext.tsx`) ajusta automáticamente el color elegido hacia blanco en modo oscuro o negro en modo claro hasta garantizar una relación de contraste mínima de `4.5:1` sobre todas las superficies, calculando también `--on-primary` para mantener legible el texto sobre el acento y guardando la configuración en `localStorage`.
+## Cómo leer los promedios
 
-![Paletas editoriales v3.0](docs/screenshots/v3-paletas.png)
+Las capturas usan datos ficticios del ciclo **2026-II**. En el panel hay tres cursos y nueve créditos, de los cuales siete ya tienen notas.
 
-- **Modo claro y modo oscuro.** El sistema adopta inicialmente la preferencia del navegador (`prefers-color-scheme`) y permite alternar entre claro y oscuro desde el popover de **Apariencia** o restablecer la configuración predeterminada con **Restaurar**.
+| Curso | Créditos | Peso evaluado | Promedio actual |
+| --- | ---: | ---: | ---: |
+| Cálculo diferencial | 4 | 70 % | 10.69 |
+| Programación | 3 | 30 % | 16.00 |
+| Historia del arte | 2 | 0 % | Sin notas |
 
-![Modo claro con contraste WCAG v3.0](docs/screenshots/v3-modo-claro.png)
+El **promedio actual** solo toma en cuenta las evaluaciones calificadas. Por ejemplo, si la única nota de Programación es 16 y vale el 30 %, el promedio actual es **16.00**. Esa evaluación aporta **4.80 puntos** a la nota final.
 
-- **Simulador y edición con sliders tipo volumen (`GradeControl`).** Tanto el simulador *¿Qué pasa si saco…?* como el editor inline de notas utilizan `GradeControl.tsx`: un control deslizante sincronizado con entrada numérica decimal, relleno dinámico (`--value`), marca de nota mínima aprobatoria (`--mark`) y estados visuales (`neutral`, `pass`, `fail`).
+El **promedio ponderado del ciclo** es **12.96**. Se calcula con los promedios de Cálculo diferencial y Programación, ponderados por sus créditos antes de redondear el resultado. Historia del arte entrará en el cálculo al registrar su primera nota. Una nota de cero sí cuenta.
 
-![Simulador y controles deslizantes v3.0](docs/screenshots/v3-simulador-sliders.png)
+## Consultar y editar evaluaciones
 
-- **Auto-scroll y atajos de teclado.** Al abrir formularios, diálogos o el selector de apariencia, `useRevealOnOpen` desplaza suavemente el elemento a la vista (`scrollIntoView`). Los formularios (`formKeys.ts`) soportan envío rápido con `Enter` y cancelación con `Escape` sin perder el foco.
+En escritorio, selecciona un curso para ver sus evaluaciones al lado de las tarjetas. En móvil, toca la tarjeta para abrir el detalle. El lápiz permite escribir la nota o ajustar el control deslizante. Mientras editas, el simulador se oculta.
 
-## Funciones principales
+<p align="center">
+  <img src="docs/screenshots/evaluaciones.png" width="320" alt="Detalle móvil de Cálculo diferencial con dos notas y un examen pendiente">
+  <img src="docs/screenshots/editar-nota.png" width="320" alt="Edición de la nota del examen parcial con el control deslizante y el campo numérico">
+</p>
 
-- **Autenticación sin estado.** El registro y el inicio de sesión devuelven un JWT. Spring Security valida el token en cada solicitud protegida y el cliente vuelve al acceso si recibe un `401`.
-- **Aislamiento entre usuarios.** La API comprueba la propiedad de los ciclos, cursos y evaluaciones. Dos estudiantes pueden crear un ciclo con el mismo nombre y llevar registros independientes.
-- **Promedios ponderados.** Cada nota aporta según su peso. El promedio del ciclo pondera el resultado de cada curso por sus créditos.
-- **Diseño editorial adaptable.** La interfaz adopta el tema del sistema y permite elegir claro u oscuro desde la cabecera. En escritorio, las evaluaciones aparecen junto a los cursos. En pantallas pequeñas se abren en un diálogo.
+## ¿Qué nota necesito para aprobar?
 
-![Panel principal](docs/dashboard.png)
+En Cálculo diferencial, la práctica y el parcial cubren el 70 % del curso. Con la escala de Perú, Valeria necesita **13.40 en el examen final** para alcanzar el objetivo de 11.50, que se redondea a 12.
+
+```text
+Puntos acumulados = 10 × 0.30 + 11.20 × 0.40 = 7.48
+Promedio actual   = 7.48 / 0.70 ≈ 10.69
+Nota necesaria    = (11.50 − 7.48) / 0.30 = 13.40
+Promedio final    = 7.48 + 13.40 × 0.30 = 11.50 → 12
+```
+
+Abre **Simular mi nota final** para probar otros resultados sin cambiar tus notas. El simulador aplica el promedio que indiques a todo el peso pendiente, incluidas las evaluaciones sin nota y el porcentaje aún sin asignar.
+
+![Simulador desplegado con una nota hipotética de 13.4 y una nota final estimada de 12](docs/screenshots/simulador.png)
+
+## Apariencia y acceso
+
+- **Apariencia.** Elige entre cuatro paletas, personaliza el color de acento o alterna entre modo claro y oscuro. La preferencia se guarda en el navegador.
+- **Teclado.** Usa `Enter` para enviar formularios y `Escape` para cancelar la edición.
+- **Instalación.** En navegadores compatibles, puedes instalar AcademicTrack como aplicación web.
+- **Cuenta.** Spring Security valida el JWT en cada solicitud protegida. La API comprueba que cada ciclo, curso y evaluación pertenezca a la cuenta activa.
 
 ## Escalas por país
 
@@ -45,19 +67,13 @@ El backend aplica el patrón **Strategy**. [ReglaCalificacionFactory](backend/sr
 
 La aprobación se determina con el promedio exacto y el objetivo efectivo. En GPA se exige llegar a 2.00 antes de redondear, incluso si un promedio como 1.995 se muestra como 2.00.
 
-## ¿Qué nota necesito para aprobar?
+### Promedios y metas en la API
 
-En la captura, **Cálculo diferencial** tiene dos notas que suman el 70 % del peso. Para llegar a 11.50 en Perú, Valeria necesita **13.40 en el 30 % restante**.
+`promedioActual` corresponde al promedio sobre el peso evaluado y `promedioExacto` conserva los puntos acumulados para las proyecciones. Si todavía no hay notas, `promedioActual` es `null`. Lo mismo ocurre con `promedioPonderado` cuando ningún curso del ciclo tiene notas.
 
-```text
-Acumulado exacto = 10 × 0.30 + 11.20 × 0.40 = 7.48
-Nota necesaria   = (11.50 − 7.48) × 100 / 30 = 13.40
-Promedio final   = 7.48 + 13.40 × 0.30 = 11.50 → 12
-```
+Los pesos y las notas admiten dos decimales. La API redondea la nota necesaria hacia arriba a la siguiente centésima cuando hace falta.
 
-El peso pendiente incluye las evaluaciones sin nota y el porcentaje aún sin asignar. Las notas y los pesos admiten dos decimales. La API suma los aportes sin redondeos intermedios y redondea la nota necesaria hacia arriba a la siguiente centésima cuando hace falta. El simulador aplica una nota hipotética a todo el peso pendiente y actualiza el resultado en el navegador sin guardar cambios.
-
-Cada curso devuelve `promedioExacto`, `notaFinalRedondeada`, `pesoEvaluado`, `pesoPendiente`, `notaMinimaNecesaria` y `estadoMeta`. Las tarjetas resumen los cinco estados posibles.
+Cada curso también devuelve `notaFinalRedondeada`, `pesoEvaluado`, `pesoPendiente`, `notaMinimaNecesaria` y `estadoMeta`. Las tarjetas resumen los cinco estados posibles.
 
 | Estado | Interpretación |
 | --- | --- |
@@ -65,8 +81,6 @@ Cada curso devuelve `promedioExacto`, `notaFinalRedondeada`, `pesoEvaluado`, `pe
 | `ALCANZABLE` | La nota necesaria está dentro de la escala. |
 | `INALCANZABLE` | La nota necesaria supera el máximo. |
 | `APROBADO_FINAL` / `DESAPROBADO_FINAL` | El 100 % tiene nota y `notaMinimaNecesaria` es `null`. |
-
-El promedio del ciclo sigue ponderando el promedio actual de cada curso por sus créditos. En la captura, los 13 créditos de 2026-II dan `(7.48 × 4 + 13.00 × 5 + 8.25 × 4) / 13 ≈ 9.84`.
 
 ## Tecnologías
 
