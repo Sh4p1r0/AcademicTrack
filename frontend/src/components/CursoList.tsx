@@ -17,6 +17,7 @@ interface CursoListProps {
 }
 
 function resumen(curso: CursoResponse, perfil: Perfil) {
+  if (curso.promedioActual == null) return 'Registra tu primera nota';
   const final = curso.notaFinalRedondeada.toFixed(perfil.decimalesFinal);
   switch (curso.estadoMeta) {
     case 'ALCANZABLE': return `Necesitas ${curso.notaMinimaNecesaria} en el ${curso.pesoPendiente}%`;
@@ -62,7 +63,9 @@ export function CursoList({ ciclo, perfil, onDataChange }: CursoListProps) {
           <>
             <div className="cycle-average">
               <span>Promedio ponderado</span>
-              <strong><AnimatedNumber value={ciclo.promedioPonderado} /> <span>/ {perfil.escalaMax}</span></strong>
+              {ciclo.promedioPonderado == null ? <span>Sin notas</span> : (
+                <strong><AnimatedNumber value={ciclo.promedioPonderado} /> <span>/ {perfil.escalaMax}</span></strong>
+              )}
             </div>
             <button type="button" className="btn primary" onClick={() => setCreating(true)}>
               <Plus aria-hidden="true" /> Nuevo curso
@@ -95,8 +98,13 @@ export function CursoList({ ciclo, perfil, onDataChange }: CursoListProps) {
                     </span>
                     <strong className="course-title">{curso.nombre}<ChevronRight aria-hidden="true" /></strong>
                     <span className="course-numbers">
-                      <span>Promedio <strong><AnimatedNumber value={curso.promedioActual} /></strong></span>
-                      <span><AnimatedNumber value={curso.pesoEvaluado} decimals={Number.isInteger(curso.pesoEvaluado) ? 0 : 2} suffix="%" /> evaluado</span>
+                      {curso.promedioActual == null ? <strong>Sin notas</strong> : (
+                        <span>Promedio <strong><AnimatedNumber value={curso.promedioActual} /></strong></span>
+                      )}
+                      <span>{curso.pesoEvaluado}% evaluado</span>
+                    </span>
+                    <span className="grade-progress" aria-hidden="true">
+                      <span style={{ width: curso.pesoEvaluado + '%' }} />
                     </span>
                     <span className="course-status" data-status={curso.estadoMeta}>{resumen(curso, perfil)}</span>
                   </button>

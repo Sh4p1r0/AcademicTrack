@@ -73,7 +73,7 @@ class CicloServiceTest {
         assertNotNull(response);
         assertEquals("2026-I", response.nombre());
         assertFalse(response.activo());
-        assertEquals(new BigDecimal("0.00"), response.promedioPonderado());
+        assertNull(response.promedioPonderado());
 
         ArgumentCaptor<Ciclo> captor = ArgumentCaptor.forClass(Ciclo.class);
         verify(cicloRepository).save(captor.capture());
@@ -121,7 +121,7 @@ class CicloServiceTest {
 
         assertNotNull(response);
         assertEquals("2026-I", response.nombre());
-        assertEquals(new BigDecimal("0.00"), response.promedioPonderado());
+        assertNull(response.promedioPonderado());
     }
 
     @Test
@@ -143,13 +143,30 @@ class CicloServiceTest {
     }
 
     @Test
-    void calcularPromedioPonderado_cicloVacio_deberiaRetornarCero() {
+    void calcularPromedioPonderado_cicloVacio_sinPromedio() {
         when(cicloRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(ciclo));
         when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(Collections.emptyList());
 
         CicloResponse response = cicloService.obtenerPorId(1L);
 
-        assertEquals(new BigDecimal("0.00"), response.promedioPonderado());
+        assertNull(response.promedioPonderado());
+    }
+
+    @Test
+    void promedioParcialExcluyeCursosSinNotasPeroIncluyeCeros() {
+        var parcial = new CursoResponse(1L, "MAT", "Calculo", 4, new BigDecimal("4.80"), null,
+            BigDecimal.valueOf(30), BigDecimal.valueOf(70), null, EstadoMeta.ALCANZABLE);
+        var vacio = new CursoResponse(2L, "INF", "Sistemas", 3, BigDecimal.ZERO, null,
+            BigDecimal.ZERO, BigDecimal.valueOf(100), null, EstadoMeta.ALCANZABLE);
+        var cero = new CursoResponse(3L, "FIS", "Fisica", 4, BigDecimal.ZERO, null,
+            BigDecimal.TEN, BigDecimal.valueOf(90), null, EstadoMeta.ALCANZABLE);
+        when(cicloRepository.findByIdAndUsuarioId(1L, 1L)).thenReturn(Optional.of(ciclo));
+        when(cursoService.obtenerCursosPorCiclo(1L)).thenReturn(List.of(parcial, vacio))
+            .thenReturn(List.of(parcial, vacio, cero));
+
+        assertEquals(new BigDecimal("16.00"), parcial.promedioActual());
+        assertEquals(new BigDecimal("16.00"), cicloService.obtenerPorId(1L).promedioPonderado());
+        assertEquals(new BigDecimal("8.00"), cicloService.obtenerPorId(1L).promedioPonderado());
     }
 
     @Test

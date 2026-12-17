@@ -30,7 +30,13 @@ public record CursoResponse(
     // Se conservan los campos de la primera versión de la API.
     @JsonProperty
     public BigDecimal promedioActual() {
-        return promedioExacto.setScale(2, RoundingMode.HALF_UP);
+        return promedioEvaluado(2);
+    }
+
+    // promedioExacto conserva los puntos acumulados para calcular metas y proyecciones.
+    public BigDecimal promedioEvaluado(int escala) {
+        if (pesoEvaluado.signum() == 0) return null;
+        return promedioExacto.movePointRight(2).divide(pesoEvaluado, escala, RoundingMode.HALF_UP);
     }
 
     @JsonProperty

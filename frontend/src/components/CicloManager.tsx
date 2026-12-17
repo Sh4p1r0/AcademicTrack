@@ -58,7 +58,7 @@ export function CicloManager({ ciclos, selected, onSelect, onNew, disabled }: Ci
                 <CalendarDays aria-hidden="true" />
                 <span className="cycle-info">
                   <strong>{ciclo.nombre}</strong>
-                  <span>Promedio <AnimatedNumber value={ciclo.promedioPonderado} /></span>
+                  <span>{ciclo.promedioPonderado == null ? "Sin notas" : <>Promedio <AnimatedNumber value={ciclo.promedioPonderado} /></>}</span>
                 </span>
                 {ciclo.activo && <span className="active-cycle">Activo</span>}
               </button>

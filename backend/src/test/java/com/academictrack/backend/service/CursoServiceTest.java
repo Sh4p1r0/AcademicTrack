@@ -121,7 +121,7 @@ class CursoServiceTest {
         // PC1: 15 * 30/100 = 4.5
         // Examen Parcial: 12 * 40/100 = 4.8
         // Total = 9.30
-        assertEquals(new BigDecimal("9.30"), response.promedioActual());
+        assertEquals(new BigDecimal("13.29"), response.promedioActual());
         assertEquals(new BigDecimal("70.00"), response.porcentajeEvaluado());
         assertEquals("EN_RIESGO", response.estado());
     }
@@ -170,7 +170,7 @@ class CursoServiceTest {
 
         var response = cursoService.obtenerCursoConPromedio(1L);
 
-        assertEquals(new BigDecimal("0.00"), response.promedioActual());
+        assertNull(response.promedioActual());
         assertEquals(new BigDecimal("0.00"), response.porcentajeEvaluado());
         assertEquals("EN_RIESGO", response.estado());
     }
@@ -315,6 +315,6 @@ class CursoServiceTest {
 
         assertEquals(1, response.size());
         assertEquals("MAT101", response.get(0).codigo());
-        assertEquals(new BigDecimal("4.50"), response.get(0).promedioActual());
+        assertEquals(new BigDecimal("15.00"), response.get(0).promedioActual());
     }
 }

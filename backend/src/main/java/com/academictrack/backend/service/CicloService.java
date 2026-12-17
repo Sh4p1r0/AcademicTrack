@@ -69,22 +69,19 @@ public class CicloService {
     private BigDecimal calcularPromedioPonderado(Long cicloId) {
         List<com.academictrack.backend.dto.CursoResponse> cursos = cursoService.obtenerCursosPorCiclo(cicloId);
 
-        if (cursos.isEmpty()) {
-            return BigDecimal.ZERO.setScale(2);
-        }
-
         BigDecimal sumaPonderada = BigDecimal.ZERO;
         BigDecimal sumaCreditos = BigDecimal.ZERO;
 
         for (com.academictrack.backend.dto.CursoResponse curso : cursos) {
-            BigDecimal promedio = curso.promedioActual();
+            BigDecimal promedio = curso.promedioEvaluado(16);
+            if (promedio == null) continue;
             BigDecimal creditos = BigDecimal.valueOf(curso.creditos());
             sumaPonderada = sumaPonderada.add(promedio.multiply(creditos));
             sumaCreditos = sumaCreditos.add(creditos);
         }
 
         if (sumaCreditos.compareTo(BigDecimal.ZERO) == 0) {
-            return BigDecimal.ZERO.setScale(2);
+            return null;
         }
 
         return sumaPonderada.divide(sumaCreditos, 2, RoundingMode.HALF_UP);

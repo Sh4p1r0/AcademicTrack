@@ -7,7 +7,6 @@ import type { CursoResponse, Perfil } from '../types/academic';
 import { useAcademicList } from '../useAcademicList';
 import { useRevealOnOpen } from '../useRevealOnOpen';
 import { MetaCurso } from './MetaCurso';
-import { AnimatedNumber } from './AnimatedNumber';
 import { Dialog } from './Dialog';
 import { GradeControl, type GradeControlState } from './GradeControl';
 import { ListFeedback } from './ListFeedback';
@@ -38,11 +37,9 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
 
   // Trabajar en centésimas evita que el redondeo deje peso disponible al llegar al 100%.
   let assigned = 0;
-  let graded = 0;
   for (const evaluation of evaluaciones) {
     const weight = Math.round(academicNumber(evaluation.pesoPorcentaje) * 100);
     assigned += weight;
-    if (evaluation.nota != null) graded += weight;
   }
   const remaining = Math.max(0, 10000 - assigned) / 100;
 
@@ -72,7 +69,7 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
           return;
         }
         if (peso > remaining) {
-          setFormError(`El peso supera el ${formatNumber(remaining)}% disponible`);
+          setFormError(`El peso supera el ${remaining}% disponible`);
           return;
         }
         const created = await api.createEvaluacion(curso.id, { nombre, pesoPorcentaje: peso });
@@ -127,8 +124,9 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
         <ListFeedback name="evaluaciones" error={error} retry={refresh} />
       ) : (
         <>
-          <WeightOverview assigned={assigned / 100} graded={graded / 100} remaining={remaining} />
-          <MetaCurso key={perfil.sistemaCalificacion} curso={curso} perfil={perfil} />
+          {curso.promedioActual != null && (
+            <MetaCurso key={perfil.sistemaCalificacion} curso={curso} perfil={perfil} editing={action != null} />
+          )}
           {action?.type === 'create' ? (
             <form ref={actionFormRef} className="entry-form evaluation-form" onSubmit={handleSubmit} onKeyDown={handleFormKeys}>
               <h3>Nueva evaluación</h3>
@@ -140,9 +138,10 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
                 <div className="field">
                   <label htmlFor="eval-peso">Peso (%)</label>
                   <input id="eval-peso" name="peso" type="number" inputMode="decimal" step="0.01"
-                    min="0.01" max="100" placeholder="25" disabled={busy} required />
+                    min="0.01" max={remaining} placeholder={String(Math.min(25, remaining))} disabled={busy} required />
                 </div>
               </div>
+              <p>{remaining}% disponible para asignar</p>
               {formActions}
             </form>
           ) : (
@@ -218,7 +217,7 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
                   return (
                     <tr key={item.id}>
                       <th scope="row">{item.nombre}</th>
-                      <td>{formatNumber(item.pesoPorcentaje)}%</td>
+                      <td>{academicNumber(item.pesoPorcentaje)}%</td>
                       <td>
                         <button className={`grade ${result}`} type="button" disabled={busy || !!action}
                           aria-label={`Editar nota de ${item.nombre}, ${grade}`} title="Editar nota"
@@ -242,6 +241,9 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
               </tbody>
             </table>
           )}
+          {remaining > 0 && !action && evaluaciones.length > 0 && (
+            <p className="available-weight">{remaining}% disponible para asignar</p>
+          )}
         </>
       )}
     </div>
@@ -255,23 +257,5 @@ export function EvaluacionManager({ curso, perfil, onDataChange, onClose }: Eval
       <h2>Evaluaciones</h2>
       {content}
     </section>
-  );
-}
-
-function WeightOverview({ assigned, graded, remaining }: { assigned: number; graded: number; remaining: number }) {
-  const pending = assigned - graded;
-  return (
-    <div className="weights">
-      <div className="weight-total">Peso asignado <strong><AnimatedNumber value={assigned} suffix="%" /></strong></div>
-      <div className="weight-bar" aria-hidden="true">
-        <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, graded / 100))})` }} />
-        <span style={{ transform: `scaleX(${Math.max(0, Math.min(1, assigned / 100))})` }} />
-      </div>
-      <dl>
-        <div><dt>Con nota</dt><dd><AnimatedNumber value={graded} suffix="%" /></dd></div>
-        <div><dt>Sin nota</dt><dd><AnimatedNumber value={pending} suffix="%" /></dd></div>
-        <div><dt>Disponible</dt><dd><AnimatedNumber value={remaining} suffix="%" /></dd></div>
-      </dl>
-    </div>
   );
 }
