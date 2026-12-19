@@ -1,6 +1,5 @@
 # AcademicTrack
 
-[**Abrir AcademicTrack**](https://academic-track-rust.vercel.app/)
 
 Organiza tus cursos por ciclo, registra tus notas y consulta cuánto necesitas para aprobar. Cada tarjeta muestra el promedio actual y una barra con el porcentaje del curso que ya tiene calificación.
 
